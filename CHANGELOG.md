@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Version-2 room sessions with authenticated resume, command acknowledgments, heartbeat health, private round IDs, and terminal recovery screens.
+- Workers-runtime lifecycle tests, a real-WebSocket capacity qualification harness, isolated staging configuration, and content-specific web/Worker release identities.
+- Product/design contracts, public-launch acceptance gates, rules/privacy/help, and source-fingerprinted browser capture coverage.
+
 - Immersive neon arcade landing experience with GSAP scroll motion and a lazily loaded Three.js attract-mode canvas.
 - Design QA report, placeholder asset inventory, and Playwright reference captures covering mobile and desktop game states.
 - Weekly Dependabot checks for npm workspace packages and GitHub Actions.
@@ -25,6 +29,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Completed the dark responsive game shell around the supplied game board, with self-hosted Rajdhani/Inter, consistent controls, hidden private reveals, distinct irreversible actions, real sharing, and host recovery/room controls.
+- Updated the compatible dependency baseline and cleared all known advisories as of 2026-10-19; retained one CI quality job.
+
 - Refreshed every direct dependency to the latest compatible stable baseline eligible on 2026-08-14, including React 19.2.8, Vite 8.2.1, ESLint 10.8.1, Wrangler 4.122.0, and pnpm 11.21.0.
 - Pinned local, CI, and Cloudflare Pages tooling to Node.js 24.19.0 LTS and upgraded the GitHub checkout and setup-node actions to v6.
 - Aligned Cloudflare Pages and Worker compatibility dates to 2026-07-10.
@@ -36,6 +43,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Renamed internal workspace packages to the `@impostor/*` scope.
 
 ### Fixed
+
+- Serialized room transitions, enforced server deadlines, repaired player removal and socket replacement, and added deterministic host handover and bounded room/session lifetime.
+- Added runtime request/token validation, public origin enforcement, payload/rate limits, and fail-closed production signing configuration.
+- Preserved browser origins through Wrangler's local proxy without changing global Caddy or weakening production checks.
 
 - Made Playwright start and independently await the web and Worker development servers through a binding-free Worker health endpoint.
 - Cleared all known dependency advisories, including vulnerable Babel, Brace Expansion, Nano ID, PostCSS, Sharp, and Undici transitive releases.

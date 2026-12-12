@@ -1,6 +1,10 @@
-import type { ArcadeAvatarId, PlayerColor } from "./types";
+import type { ArcadeAvatarId, PlayerColor } from "./types.js";
 
 export const PRODUCT_NAME = "Impostor";
+export const HOST_TRANSFER_MS = 30_000;
+export const HEARTBEAT_INTERVAL_MS = 10_000;
+export const PRESENCE_LEASE_MS = 30_000;
+export const MAX_ROOM_AGE_MS = 24 * 60 * 60 * 1000;
 
 export const PLAYER_LIMITS = {
   min: 3,
@@ -37,9 +41,14 @@ export const AVATARS: readonly ArcadeAvatarId[] = [
   "pixel-panda",
   "punky-penguin",
   "retro-rex",
-  "robo-shark",
-  "turbo-monkey"
+  "robo-shark"
 ];
+
+// Only resolve retired IDs when reopening a saved room or an existing link.
+export function resolveArcadeAvatar(id: string | null): ArcadeAvatarId | undefined {
+  if (id === "turbo-monkey") return "master-monkey";
+  return AVATARS.find((avatar) => avatar === id);
+}
 
 export const PLAYER_COLORS: readonly PlayerColor[] = [
   "#276ef1",

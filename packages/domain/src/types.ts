@@ -15,8 +15,7 @@ export type ArcadeAvatarId =
   | "pixel-panda"
   | "punky-penguin"
   | "retro-rex"
-  | "robo-shark"
-  | "turbo-monkey";
+  | "robo-shark";
 
 export type LegacyAvatarId =
   | "boy-1"
@@ -114,6 +113,7 @@ export interface RoundState {
 }
 
 export interface RoomState {
+  schemaVersion?: number;
   code: string;
   config: RoomConfig;
   phase: RoomPhase;
@@ -123,6 +123,8 @@ export interface RoomState {
   createdAt: number;
   updatedAt: number;
   lastActiveAt: number;
+  hostDisconnectedAt?: number;
+  commandReceipts?: Array<{ playerId: string; requestId: string }>;
 }
 
 export interface PublicPlayerSnapshot {
@@ -156,11 +158,13 @@ export interface PublicRoomSnapshot {
   currentRound?: PublicRoundSnapshot;
   createdAt: number;
   updatedAt: number;
+  hostTransferAt?: number;
 }
 
 export interface PrivatePlayerSnapshot {
   playerId: string;
   isHost: boolean;
+  roundId?: string;
   role?: PlayerRole;
   visibleWord?: string;
   secretWord?: string;

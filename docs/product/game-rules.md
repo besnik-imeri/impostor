@@ -15,12 +15,12 @@ The landing page lives at `/` and carries product copy, mode explanation, and th
 
 ## Avatars
 
-The game uses app-owned character portraits in `apps/web/public/avatars`.
+The game uses 12 arcade characters in `apps/web/public/arcade/characters`.
 
-- Canonical avatar IDs are `boy-1` through `boy-12` and `girl-1` through `girl-12`.
+- New profiles select canonical arcade IDs such as `pixel-panda`, `neon-ninja`, and `retro-rex`.
 - Avatar IDs are sent as the existing `avatar` string on player payloads.
-- Setup groups avatars by boy and girl sets, and the selected portrait appears in lobby, round actions, leaderboard, and results.
-- The source asset folder is `impostor-avatars/`; normalized runtime assets live under the web app public directory.
+- The selected portrait appears in lobby, round actions, leaderboard, and results.
+- Legacy `boy-1`–`boy-12` and `girl-1`–`girl-12` profiles remain compatible; their assets live in `apps/web/public/avatars`.
 
 ## Room Setup
 
@@ -90,6 +90,20 @@ Scoring:
 When the timer expires, the round resolves immediately as `Impostor got away`. There is no forced accusation phase.
 
 In Suspicion mode, suspicion scoring still applies before the leaderboard is shown.
+
+At exactly the server deadline, expiry takes precedence over an accusation or a
+departure. The client clock is presentation only. Reconnecting does not restart
+the timer, change roles, or repeat previously attempted actions.
+
+## Connections and Departures
+
+- All roster members must be connected before a round can start; lobby starts also require everyone to be ready.
+- A temporary disconnection keeps the player's seat and scores. The current round continues.
+- A new controlling tab replaces the old connection; the replaced tab stops retrying.
+- After 30 seconds of detected host absence, the connected player who joined earliest becomes host (ties use player ID). A returning former host remains a player.
+- Intentional leave or host removal cancels an unfinished round without points, returns to a fresh lobby, resets round progress/readiness, and retains earned scores.
+- An intentionally departing host transfers immediately. If no connected successor exists, the room ends.
+- Rooms and sessions last at most 24 hours. Ending or expiring a room closes its connections.
 
 ## Leaderboard
 

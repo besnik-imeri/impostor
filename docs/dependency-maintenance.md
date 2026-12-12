@@ -1,108 +1,98 @@
 # Dependency Maintenance
 
-This document records the dependency and runtime baseline verified on 2026-08-14 and the process
-for keeping both current. The committed `pnpm-lock.yaml` remains the source of truth for exact
-transitive versions.
+This baseline was reviewed on 2026-10-19 for the playable public-release milestone. The committed
+`pnpm-lock.yaml` is authoritative for exact versions. Dependency qualification is separate from
+hosted gameplay, physical-device acceptance, and deployment approval.
 
-## Runtime And Toolchain
+## Runtime and toolchain
 
-| Tool                          | Baseline    | Policy                                                                  |
-| ----------------------------- | ----------- | ----------------------------------------------------------------------- |
-| Node.js                       | 24.19.0 LTS | Pinned in `.node-version`; `engines.node` accepts Node 24 from 24.19.0. |
-| pnpm                          | 11.21.0     | Pinned by `packageManager`; run through Corepack.                       |
-| Cloudflare compatibility date | 2026-07-10  | Shared by the Pages and Worker Wrangler configurations.                 |
+| Tool                  | Baseline                          | Policy                                                                |
+| --------------------- | --------------------------------- | --------------------------------------------------------------------- |
+| Node.js               | 24.22.0 LTS                       | Pinned in `.node-version`; supported engines remain `>=24.19.0 <25`.  |
+| pnpm                  | 11.28.6                           | Pinned by `packageManager`; invoke with Corepack.                     |
+| TypeScript            | 6.0.3                             | Retain the version supported by the current ESLint integration.       |
+| Vitest                | 4.1.12                            | Same compatible major throughout all four workspace packages.         |
+| Wrangler              | 4.151.1                           | Compatible v4 update, shared by web and Worker tooling.               |
+| Workers runtime tests | `@cloudflare/vitest-plugin` 1.4.4 | Official Workers-runtime integration; peer range includes Vitest 4.1. |
 
-Node.js 26 is the current, non-LTS release line as of this review. The project stays on Node.js
-24 until the next LTS migration is reviewed and verified.
+Node 24.22.0 is the maintained Node 24 release recorded in the
+[official release index](https://nodejs.org/dist/index.json). The dependency reinstall and native
+postinstall checks on this Windows host used the existing Node 24.19.0 installation, which remains
+supported; no global runtime or package-manager installation was changed.
 
-## Direct Dependency Baseline
+Cloudflare's [current testing integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
+uses `@cloudflare/vitest-plugin`, rather than the older `vitest-pool-workers` package. The selected
+plugin 1.4.4 and Wrangler 4.151.1 both depend on Cloudflare's Miniflare `5.20261012.1-beta` runtime.
+That prerelease is an upstream pin of the stable official packages, not a separately chosen runtime
+upgrade. The plugin accepts Vitest `^4.1.0 || ^5.0.0`; tests remain on compatible Vitest 4.
 
-| Package                       | Version      | Used By                                        |
-| ----------------------------- | ------------ | ---------------------------------------------- |
-| `@eslint/js`                  | 10.0.1       | Workspace lint configuration                   |
-| `@types/node`                 | 24.13.3      | Workspace tooling types                        |
-| `eslint`                      | 10.8.1       | Workspace linting                              |
-| `eslint-plugin-react-hooks`   | 7.1.1        | Web linting                                    |
-| `eslint-plugin-react-refresh` | 0.5.4        | Web linting                                    |
-| `globals`                     | 17.11.0      | Workspace lint configuration                   |
-| `prettier`                    | 3.9.6        | Workspace formatting                           |
-| `typescript`                  | 6.0.3        | Workspace and web compilation                  |
-| `typescript-eslint`           | 8.67.0       | TypeScript linting                             |
-| `vitest`                      | 4.1.10       | Workspace, web, Worker, and domain tests       |
-| `@fontsource/press-start-2p`  | 5.3.0        | Self-hosted web display font                   |
-| `@fontsource/space-mono`      | 5.3.0        | Self-hosted web text font                      |
-| `gsap`                        | 3.15.0       | Landing-page motion                            |
-| `lucide-react`                | 1.31.0       | Web icons                                      |
-| `pixelarticons`               | 2.3.0        | Web arcade icons                               |
-| `qrcode`                      | 1.5.4        | Room invite QR codes                           |
-| `react`                       | 19.2.8       | Web runtime                                    |
-| `react-dom`                   | 19.2.8       | Web runtime                                    |
-| `three`                       | 0.185.1      | Landing-page canvas scene                      |
-| `@playwright/test`            | 1.62.1       | Browser end-to-end tests                       |
-| `@tailwindcss/vite`           | 4.3.3        | Web CSS build integration                      |
-| `@types/qrcode`               | 1.5.6        | QR code types                                  |
-| `@types/react`                | 19.2.18      | React types                                    |
-| `@types/react-dom`            | 19.2.4       | React DOM types                                |
-| `@types/three`                | 0.185.4      | Three.js types                                 |
-| `@vitejs/plugin-react`        | 6.0.5        | React build integration                        |
-| `tailwindcss`                 | 4.3.3        | Web styling                                    |
-| `vite`                        | 8.2.1        | Web development and production build           |
-| `wrangler`                    | 4.122.0      | Local Worker runtime and Cloudflare deployment |
-| `@cloudflare/workers-types`   | 5.20260812.1 | Worker runtime types                           |
+## Security update and font additions
 
-`@impostor/domain` is an internal workspace dependency and uses `workspace:*`; it is not fetched
-from a package registry.
+The initial audit found seven high, eight moderate, and three low development-tooling advisories.
+The refreshed tree contains **zero advisories at every severity** as of 2026-10-19.
 
-## Intentional Holds
+| Package                 | Previously locked | Qualified replacement |
+| ----------------------- | ----------------- | --------------------- |
+| `sharp`                 | 0.35.2            | 0.35.5                |
+| `undici`                | 7.29.0            | 7.29.1                |
+| `brace-expansion`       | 5.0.9             | 5.0.12                |
+| `source-map-js`         | 1.2.1             | 1.2.2                 |
+| `vitest` and its mocker | 4.1.10            | 4.1.12                |
 
-- TypeScript 7.0.2 is not adopted because `typescript-eslint` 8.67.0 declares support for
-  TypeScript versions below 6.1.0. Upgrade both together after that peer range includes TypeScript 7.
-- `@types/node` remains on major 24 so compile-time APIs match the Node.js 24 LTS runtime.
-- pnpm 11's default 24-hour minimum release age remains active. Newly published packages are not
-  promoted into this baseline until they pass that supply-chain quarantine and the checks below.
+The security patches resolve through the owning packages' compatible dependency ranges; no
+package-manager overrides or audit exclusions are used. The full audit is stronger than CI's
+high/critical gate. Installed Workers types resolve to `5.20261018.1`.
 
-The Dependabot configuration mirrors the TypeScript and Node type holds so it does not create
-known-incompatible pull requests.
+The web app now includes self-hosted `@fontsource/inter` and `@fontsource/rajdhani` 5.3.0 for the
+game UI. Existing Press Start 2P and Space Mono assets remain available for the landing surface.
+The root `ws` 8.22.0 development dependency supports the opt-in capacity-qualification runner.
 
-## Current Audit Status
+## Dependabot review
 
-The 2026-08-14 full audit reports no known advisories. The refreshed lockfile resolves the patched
-compatible lines for Babel, Brace Expansion, Nano ID, PostCSS, Sharp, and Undici without package
-manager overrides.
+The three open dependency pull requests were inspected read-only; none was merged or changed.
 
-## Routine Checks
+| Pull request                                                                    | Finding                                                                        | Result in this baseline                                                                                                               |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [#16 development tooling](https://github.com/besnik-imeri/impostor/pull/16)     | CI stops at Prettier on `pnpm-lock.yaml`; group also proposes Vitest 5.0.1.    | Adopt the needed security fixes on Vitest 4 and newer compatible Wrangler 4; defer unrelated upgrades and the Vitest major migration. |
+| [#14 production dependencies](https://github.com/besnik-imeri/impostor/pull/14) | CI stops at Prettier on `pnpm-lock.yaml`; includes React 19.3 and Three 0.186. | Retain the current production runtime while gameplay/UI changes are qualified. Three remains on 0.185 with matching types.            |
+| [#5 GitHub Actions](https://github.com/besnik-imeri/impostor/pull/5)            | Its single `quality` job passed.                                               | Apply the reviewed `actions/checkout@v7` and `actions/setup-node@v7` changes locally; keep one quality job.                           |
 
-Install exactly what is committed:
+The [checkout v7 release notes](https://github.com/actions/checkout#whats-new) and
+[setup-node v7 notes](https://github.com/actions/setup-node#whats-new-in-v7) were checked. The
+workflow uses `pull_request`/`push` and no custom registry authentication, so the documented changes
+do not require new workflow inputs. No workflow was dispatched for this dependency review.
+
+## Intentional holds
+
+- Keep TypeScript 6.0.3: `typescript-eslint` 8.67.0 supports TypeScript `>=4.8.4 <6.1.0`.
+- Keep Node types on major 24, pnpm on major 11, and Vitest on major 4.
+- Preserve pnpm 11's default minimum release age. The chosen plugin/pnpm versions were published
+  on October 16/15 respectively; the same-day Cloudflare releases were not selected.
+- Do not use unattended `pnpm update --latest`, blanket overrides, or audit exemptions.
+
+## Reproducible checks
 
 ```bash
 corepack pnpm install --frozen-lockfile
-```
-
-Check direct dependencies and all known advisories:
-
-```bash
-corepack pnpm deps:outdated
+corepack pnpm format:check
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm test
+corepack pnpm build
 corepack pnpm audit
 ```
 
-The repository's CI audit gate is intentionally narrower and fails on high or critical findings:
+The root test script first builds the shared domain package, so Workers-runtime tests can resolve
+the workspace package on a clean checkout. CI retains one `quality` job with these local checks and
+`deps:audit`; browser and capacity suites remain explicit release-qualification steps.
 
-```bash
-corepack pnpm deps:audit
-```
+The frozen-lock reinstall was repeated with `--force` successfully (373 packages, including native
+`workerd` and `esbuild` postinstall checks). On this existing Windows checkout only, the install
+retained its already configured local store with
+`--store-dir .pnpm-store --config.virtual-store-dir=node_modules/.pnpm-node24`. Fresh checkouts can
+use the standard command above; do not change global pnpm configuration to repair an old store-path
+mismatch. After regenerating a lockfile, run Prettier on it before checking it in.
 
-Dependabot checks npm dependencies and GitHub Actions every Monday. Production and development
-package updates are grouped separately; action updates are grouped together.
-
-## Update Procedure
-
-1. Read the official release and migration notes for every major update.
-2. Confirm runtime engines and peer dependency ranges with `pnpm view <package> engines peerDependencies`.
-3. Raise direct dependency ranges deliberately in the owning `package.json` files.
-4. Run `corepack pnpm install` and review both manifest and lockfile changes.
-5. Run `corepack pnpm audit`, then format, lint, typecheck, unit tests, and builds.
-6. Run Playwright through `https://impostor.localhost` with the local Caddy route active.
-7. Update this baseline, the changelog, and any affected runbooks or architecture documentation.
-
-Do not use `pnpm update --latest` as an unattended merge step. Major versions and runtime type
-packages require the compatibility review above.
+Review future changes by checking official release notes, runtime engines, and peer ranges first.
+Update only the necessary manifests, regenerate the lockfile, format it, and complete the checks
+above. Browser qualification uses `https://impostor.localhost` through the repo-local Caddy route.

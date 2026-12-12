@@ -3,23 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.21.0",
+  "packageManager": "pnpm@11.28.6",
   "engines": {
     "node": ">=24.19.0 <25",
-    "pnpm": ">=11.21.0 <12"
+    "pnpm": ">=11.28.6 <12"
   },
   "scripts": {
+    "build:release": "node scripts/release-build.mjs",
+    "qualify:capacity": "node scripts/qualify-capacity.mjs",
     "dev": "corepack pnpm --filter @impostor/domain build && corepack pnpm --parallel --filter @impostor/worker --filter @impostor/web dev",
     "build": "corepack pnpm -r build",
     "typecheck": "corepack pnpm -r typecheck",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "corepack pnpm -r --if-present test",
+    "test": "corepack pnpm --filter @impostor/domain build && corepack pnpm -r --if-present test",
     "test:e2e": "corepack pnpm --filter @impostor/web test:e2e",
     "deps:audit": "corepack pnpm audit --audit-level high",
-    "deps:outdated": "corepack pnpm outdated --recursive",
-    "deploy": "corepack pnpm --filter @impostor/worker deploy && corepack pnpm --filter @impostor/web deploy"
+    "deps:outdated": "corepack pnpm outdated --recursive"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -31,6 +32,7 @@
     "prettier": "^3.9.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.67.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12",
+    "ws": "^8.23.2"
   }
 }

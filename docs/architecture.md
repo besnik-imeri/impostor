@@ -44,6 +44,7 @@ The Worker exposes:
 - `POST /api/rooms`
 - `POST /api/rooms/:code/join`
 - `GET /api/rooms/:code/socket`
+- `GET /api/rooms/:code/session`
 - `GET /api/health`
 
 Each active room is owned by one Durable Object instance named by room code. The Durable Object is the only writer for room state.
@@ -76,6 +77,7 @@ Client commands:
 - `host.player.kick`
 - `host.room.cancel`
 - `client.heartbeat`
+- `player.room.leave`
 
 Server events:
 
@@ -87,6 +89,27 @@ Server events:
 - `round.resolved`
 - `game.finished`
 - `command.rejected`
+- `command.accepted`
+- `session.ended`
+- `room.notice`
+
+Version 2 sockets identify their protocol using `?v=2`. Non-heartbeat commands
+carry a request ID; suspicion and accusation also carry the unique current round
+ID. Private snapshots carry the matching round ID. The client never displays an
+unmatched private snapshot or automatically replays an action after reconnect.
+The cookie-authenticated session endpoint distinguishes recoverable connectivity
+failure from an expired, removed, missing, or ended room session.
+
+Room mutations are serialized. Advancing overdue time precedes actions and resume
+snapshots; the single Durable Object alarm tracks the earliest round, presence,
+host-transfer, session, or cleanup deadline. Host authority comes from current room
+membership, never a token's historical host flag. Storage uses additive JSON
+versioning inside the existing SQLite table, without destructive SQL migration.
+
+Runtime validation, origin enforcement, byte caps, ingress throttles, per-player
+command limits, and fail-closed production signing protect public entrypoints.
+Each environment has separate rate counters and staging uses separate room storage.
+Heartbeat leases update liveness without fan-out of full room/private snapshots.
 
 ## Privacy Boundary
 

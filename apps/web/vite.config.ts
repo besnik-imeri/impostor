@@ -5,6 +5,20 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Keep the 3D engine lazy and cacheable across changes to the artwork.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: "three-core", test: /[/\\]three[/\\]build[/\\]three\.core\.js$/ },
+            { name: "three-webgl", test: /[/\\]three[/\\]build[/\\]three\.module\.js$/ }
+          ]
+        }
+      }
+    }
+  },
   resolve: {
     alias: {
       "@impostor/domain": fileURLToPath(

@@ -12,8 +12,7 @@ const arcadeAvatarLabels: Record<ArcadeAvatarId, string> = {
   "pixel-panda": "Pixel Panda",
   "punky-penguin": "Punky Penguin",
   "retro-rex": "Retro Rex",
-  "robo-shark": "Robo Shark",
-  "turbo-monkey": "Turbo Monkey"
+  "robo-shark": "Robo Shark"
 };
 
 export function getAvatarLabel(avatar: AvatarId): string {

@@ -4,18 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --local --ip 127.0.0.1 --port 3401 --var ALLOWED_ORIGINS:https://impostor.localhost",
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 3401 --local-upstream impostor.localhost --upstream-protocol https --var APP_ENV:local --var ALLOWED_ORIGINS:https://impostor.localhost",
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "deploy": "wrangler deploy"
+    "test": "vitest run"
   },
   "dependencies": {
     "@impostor/domain": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260812.1",
-    "vitest": "^4.1.10",
-    "wrangler": "^4.122.0"
+    "@cloudflare/vitest-plugin": "^1.4.4",
+    "@cloudflare/workers-types": "^5.20261018.1",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.151.1"
   }
 }

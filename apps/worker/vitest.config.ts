@@ -1,7 +1,16 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
+process.env.WRANGLER_LOG_PATH ??= fileURLToPath(new URL("./.wrangler/test-logs/", import.meta.url));
+
 export default defineConfig({
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc" },
+      miniflare: { bindings: { APP_ENV: "local", ALLOWED_ORIGINS: "https://impostor.localhost" } }
+    })
+  ],
   resolve: {
     alias: {
       "@impostor/domain": fileURLToPath(
@@ -9,8 +18,5 @@ export default defineConfig({
       )
     }
   },
-  test: {
-    environment: "node",
-    include: ["tests/**/*.test.ts"]
-  }
+  test: { include: ["tests/**/*.test.ts"], fileParallelism: false, testTimeout: 10000 }
 });

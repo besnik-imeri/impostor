@@ -1,96 +1,71 @@
-import type {
-  AvatarId,
-  PlayerColor,
-  PrivatePlayerSnapshot,
-  PublicRoomSnapshot,
-  RoomConfig
+import {
+  REALTIME_PROTOCOL_VERSION,
+  type CreateRoomInput,
+  type JoinRoomInput,
+  type RoomSessionResponse
+} from "@impostor/domain";
+export type {
+  ClientCommand,
+  ServerEvent,
+  CreateRoomInput,
+  JoinRoomInput,
+  RoomSessionResponse
 } from "@impostor/domain";
 
-export interface CreateRoomInput {
-  host: {
-    nickname: string;
-    avatar: AvatarId;
-    color: PlayerColor;
-  };
-  config: Partial<RoomConfig>;
+export class RoomRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string
+  ) {
+    super(message);
+  }
 }
 
-export interface JoinRoomInput {
-  nickname: string;
-  avatar: AvatarId;
-  color: PlayerColor;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+
+export function createRoom(input: CreateRoomInput): Promise<RoomSessionResponse> {
+  return requestJson("/api/rooms", input);
 }
-
-export interface RoomSessionResponse {
-  room: PublicRoomSnapshot;
-  player: PrivatePlayerSnapshot;
+export function joinRoom(code: string, input: JoinRoomInput): Promise<RoomSessionResponse> {
+  return requestJson(`/api/rooms/${code.trim().toUpperCase()}/join`, input);
 }
-
-export type ClientCommand =
-  | { type: "player.ready.set"; requestId?: string; payload: { ready: boolean } }
-  | { type: "host.game.start"; requestId?: string; payload?: Record<string, never> }
-  | { type: "host.game.reset"; requestId?: string; payload?: Record<string, never> }
-  | {
-      type: "host.room.config.update";
-      requestId?: string;
-      payload: { config: Partial<RoomConfig> };
-    }
-  | { type: "player.suspect.create"; requestId?: string; payload: { targetPlayerId: string } }
-  | { type: "player.accuse.create"; requestId?: string; payload: { accusedPlayerId: string } }
-  | { type: "host.player.kick"; requestId?: string; payload: { targetPlayerId: string } }
-  | { type: "host.room.cancel"; requestId?: string; payload?: Record<string, never> }
-  | { type: "client.heartbeat"; requestId?: string; payload?: Record<string, never> };
-
-export type ServerEvent =
-  | { type: "room.snapshot"; payload: PublicRoomSnapshot }
-  | { type: "private.snapshot"; payload: PrivatePlayerSnapshot }
-  | { type: "phase.changed"; payload: { phase: PublicRoomSnapshot["phase"] } }
-  | { type: "player.joined"; payload: { playerId: string } }
-  | { type: "player.left"; payload: { playerId: string } }
-  | {
-      type: "round.resolved";
-      payload: NonNullable<NonNullable<PublicRoomSnapshot["currentRound"]>["resolution"]>;
-    }
-  | { type: "game.finished"; payload: PublicRoomSnapshot }
-  | {
-      type: "command.rejected";
-      requestId?: string;
-      payload: { code: string; message: string };
-    };
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "" : "");
-
-export async function createRoom(input: CreateRoomInput): Promise<RoomSessionResponse> {
-  return postJson("/api/rooms", input);
+export function resumeRoom(code: string): Promise<RoomSessionResponse> {
+  return requestJson(`/api/rooms/${code}/session`);
 }
-
-export async function joinRoom(code: string, input: JoinRoomInput): Promise<RoomSessionResponse> {
-  return postJson(`/api/rooms/${code.trim().toUpperCase()}/join`, input);
-}
-
 export function createRoomSocket(code: string): WebSocket {
-  const base = API_BASE_URL || window.location.origin;
-  const url = new URL(`/api/rooms/${code}/socket`, base);
+  const url = new URL(`/api/rooms/${code}/socket`, API_BASE_URL || window.location.origin);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("v", String(REALTIME_PROTOCOL_VERSION));
   return new WebSocket(url.toString());
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
+async function requestJson<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: "POST",
+    method: body === undefined ? "GET" : "POST",
     credentials: "include",
-    headers: {
-      "content-type": "application/json"
-    },
-    body: JSON.stringify(body)
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+    ...(body === undefined
+      ? {}
+      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
   });
-
-  const payload = (await response.json()) as unknown;
-
-  if (!response.ok) {
-    const errorBody = payload as { message?: string; error?: string };
-    throw new Error(errorBody.message ?? errorBody.error ?? "Request failed.");
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new RoomRequestError(
+      "The room service could not be reached. Try again.",
+      response.status
+    );
   }
-
+  if (!response.ok) {
+    const error = payload as { code?: string; message?: string; error?: string };
+    throw new RoomRequestError(
+      error.message ?? error.error ?? "Request failed. Try again.",
+      response.status,
+      error.code
+    );
+  }
   return payload as T;
 }

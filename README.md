@@ -14,7 +14,7 @@ Impostor is a mobile-first web party game for in-person social deduction. One ho
 - Cloudflare Pages for the web app.
 - Cloudflare Workers + Durable Objects for authoritative realtime rooms.
 - Curated word lists stored in code.
-- App-owned avatar assets in `apps/web/public/avatars`.
+- Twelve arcade characters in `apps/web/public/arcade/characters`, with compatible legacy portraits in `apps/web/public/avatars`.
 
 ## Monorepo Layout
 
@@ -27,8 +27,8 @@ docs           Product, architecture, runbook, cost, and ADR docs
 
 ## Requirements
 
-- Node.js 24.19.0 LTS (the repository supports Node.js 24.19.0 or newer in the 24.x line)
-- pnpm 11.21.0 via Corepack
+- Node.js 24.22.0 LTS (the repository supports Node.js 24.19.0 or newer in the 24.x line)
+- pnpm 11.28.6 via Corepack
 - Cloudflare account for deployment
 
 ## Local Development
@@ -53,7 +53,9 @@ Use `https://impostor.localhost/` for the landing page and
 `https://impostor.localhost/play` for the game shell. The API is available at
 `https://impostor.localhost/api/*`.
 
-For local Worker development, create `apps/worker/.dev.vars`:
+Local development explicitly sets `APP_ENV=local`; only that environment permits a
+local signing-secret fallback. To use a distinct local secret, create
+`apps/worker/.dev.vars` (never commit it):
 
 ```bash
 TOKEN_SECRET="replace-with-a-long-random-local-secret"
@@ -106,8 +108,10 @@ pnpm deps:audit
 pnpm test:e2e
 ```
 
-Playwright uses its bundled Chromium by default (`pnpm exec playwright install chromium`). To
-reuse an installed Google Chrome for a local run, set `PLAYWRIGHT_CHANNEL=chrome` for that command.
+The release browser matrix uses Chromium, Firefox, and WebKit. Install its browsers with
+`corepack pnpm --filter @impostor/web exec playwright install chromium firefox webkit`.
+To reuse installed Google Chrome for the Chromium projects, set `PLAYWRIGHT_CHANNEL=chrome`
+for that command. Browser and load suites are opt-in release qualification, separate from CI.
 
 `pnpm deps:audit` fails on high- or critical-severity advisories. See the
 [dependency maintenance guide](docs/dependency-maintenance.md) for the complete dependency
@@ -122,7 +126,26 @@ Production is hosted on Cloudflare:
 - Pages project: `impostor`
 - Worker: `impostor-api`
 
-See [docs/runbooks/deployment.md](docs/runbooks/deployment.md).
+Use the coordinated release path in [docs/runbooks/deployment.md](docs/runbooks/deployment.md).
+Deployment shorthand scripts are intentionally absent: each Worker deployment must receive the
+identity of the matching, qualified Pages artifact. Automatic Pages production promotion must be
+held until the owner has verified the paired release workflow in Cloudflare settings.
+
+## Public Launch Work
+
+The launch scope is the existing two-mode English game, with a dark responsive UI.
+See [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), and the evidence-based
+[public launch gates](docs/release/public-launch.md). Building successfully does not
+complete hosted, physical-device, capacity, or first-day operational acceptance.
+
+Build a release with a content-specific identity using:
+
+```bash
+corepack pnpm build:release
+```
+
+This writes `apps/web/dist/release.json` and embeds the same identity in the web
+build. Supply that identity as the Worker's `RELEASE_ID` when deploying the pair.
 
 ## Documentation
 

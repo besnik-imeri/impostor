@@ -2,569 +2,385 @@ import {
   Alien,
   ArrowRight,
   Check,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
-  Coins,
-  Crown,
   Eye,
   Gamepad,
-  Globe,
-  Message,
-  Play,
-  Skull,
-  Target,
+  Login,
+  Home,
   Users,
+  Target,
+  Volume,
+  Volume3,
   Zap
 } from "pixelarticons/react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-  type RefObject
-} from "react";
+import { useEffect, useRef, useState } from "react";
+import { AVATARS, type ArcadeAvatarId, type GameMode } from "@impostor/domain";
 import { BrandWordmark } from "./brand-wordmark";
+import { RuleArt } from "./rule-art";
+import { useScreenScroll } from "./use-screen-scroll";
+import { CabinetStage, CharacterStage } from "./character-stage";
+import { getAvatarAssetPath, getAvatarLabel } from "../lib/avatars";
 
-interface ArcadeCharacter {
-  id: string;
-  name: string;
-  src: string;
-  accent: string;
-}
-
-type ModeId = "accusation" | "suspicion";
-
-const characters = [
-  arcadeCharacter("pixel-panda", "PixelPanda", "#24e5ff"),
-  arcadeCharacter("neon-ninja", "NeonNinja", "#ff3f9f"),
-  arcadeCharacter("8-bit-bunny", "8BitBunny", "#ffdd3f"),
-  arcadeCharacter("retro-rex", "RetroRex", "#67ff72"),
-  arcadeCharacter("glitch-cat", "GlitchCat", "#a56cff"),
-  arcadeCharacter("arcade-owl", "ArcadeOwl", "#168cff"),
-  arcadeCharacter("astro-koala", "AstroKoala", "#ff6fc0"),
-  arcadeCharacter("cyber-fox", "CyberFox", "#36f4e2"),
-  arcadeCharacter("foggy-frog", "FoggyFrog", "#8aff6a"),
-  arcadeCharacter("master-monkey", "MasterMonkey", "#ffb84f"),
-  arcadeCharacter("punky-penguin", "PunkyPenguin", "#4fb2ff"),
-  arcadeCharacter("robo-shark", "RoboShark", "#ff6a74"),
-  arcadeCharacter("turbo-monkey", "TurboMonkey", "#e489ff")
-] as const;
-
-const heroCrew = [characters[7], characters[2], characters[1], characters[3], characters[4]];
-const lobbyCrew = characters.slice(0, 6);
-
-const modeDetails: Record<
-  ModeId,
-  { title: string; description: string; bestFor: string; icon: ReactNode; accent: string }
-> = {
-  accusation: {
-    title: "Accusation",
-    description: "Vote fast. Convince others. Call out the impostor before they decode the word.",
-    bestFor: "Loud groups",
-    icon: <Target aria-hidden="true" />,
-    accent: "#24e5ff"
+const steps = [
+  {
+    title: "Start a room",
+    copy: "Gather 3–12 players. Share the room code or QR so everyone can join on their phone."
   },
-  suspicion: {
-    title: "Suspicion",
-    description: "No instant vote. Track clues, compare stories, and expose the liar by consensus.",
-    bestFor: "Sharp minds",
-    icon: <Eye aria-hidden="true" />,
-    accent: "#ff3f9f"
+  {
+    title: "Peek at your role",
+    copy: "Everyone gets the same word except the impostor, who must listen and bluff."
+  },
+  {
+    title: "Talk it out",
+    copy: "Give clues. Accuse before time runs out. A wrong call lets the impostor win."
   }
-};
+];
+const modes = [
+  {
+    id: "accusation",
+    name: "Accusation",
+    icon: Target,
+    copy: "Anyone with the word can accuse. One accusation ends the round."
+  },
+  {
+    id: "suspicion",
+    name: "Suspicion",
+    icon: Eye,
+    copy: "Lock in a private guess for points. Players with the word can still accuse."
+  }
+] as const;
+const featured: ArcadeAvatarId = "neon-ninja";
 
-export function LandingExperience() {
-  const rootRef = useRef<HTMLElement | null>(null);
-  const [selectedPlayer, setSelectedPlayer] = useState<number | null>(null);
-  const [selectedMode, setSelectedMode] = useState<ModeId>("accusation");
-
-  useArcadeMotion(rootRef);
-
+function Sky() {
   return (
-    <main className="arcade-landing" id="top" ref={rootRef}>
-      <a className="arcade-skip-link" href="#how-it-works">
-        Skip to how it works
-      </a>
-      <ArcadeStarfield />
-      <div className="arcade-noise" aria-hidden="true" />
-
-      <header className="arcade-nav" aria-label="Primary navigation">
-        <a className="arcade-nav__brand" href="#top" aria-label="Impostor home">
-          <BrandWordmark alt="" className="arcade-nav__wordmark" priority />
-        </a>
-        <nav className="arcade-nav__links" aria-label="Landing sections">
-          <a href="#how-it-works">How it works</a>
-          <a href="#modes">Modes</a>
-          <a href="#lobby">Lobby</a>
-          <a className="is-active" href="#play">
-            Play
-          </a>
-        </nav>
-        <a className="arcade-nav__console" href="/play" aria-label="Open the game console">
-          <Alien aria-hidden="true" />
-        </a>
-      </header>
-
-      <section className="arcade-hero" aria-labelledby="arcade-title">
-        <div className="arcade-cabinet arcade-hero-reveal">
-          <picture>
-            <source
-              media="(max-width: 720px)"
-              srcSet="/arcade/cabinet-1200.webp 1200w, /arcade/cabinet-1800.webp 1800w"
-            />
-            <img
-              alt=""
-              className="arcade-cabinet__frame"
-              decoding="async"
-              fetchPriority="high"
-              height="2400"
-              src="/arcade/cabinet.webp"
-              srcSet="/arcade/cabinet-1200.webp 1200w, /arcade/cabinet-1800.webp 1800w, /arcade/cabinet.webp 2400w"
-              width="2400"
-            />
-          </picture>
-
-          <div className="arcade-floating-coins" aria-hidden="true">
-            <span>
-              <Coins />
-            </span>
-            <span>
-              <Coins />
-            </span>
-            <span>
-              <Coins />
-            </span>
-            <span>
-              <Coins />
-            </span>
-            <span>
-              <Coins />
-            </span>
-          </div>
-
-          <div className="arcade-cabinet__marquee">
-            <h1 id="arcade-title">
-              <BrandWordmark className="arcade-wordmark" priority />
-            </h1>
-            <p className="arcade-tagline">
-              <Alien aria-hidden="true" />
-              Bluff. Detect. Survive.
-              <Skull aria-hidden="true" />
-            </p>
-          </div>
-
-          <div className="arcade-cabinet__screen arcade-scanlines">
-            <div className="arcade-hero-crew" aria-label="The arcade character crew">
-              {heroCrew.map((character, index) => (
-                <CharacterImage
-                  character={character}
-                  className={index === 2 ? "is-impostor" : undefined}
-                  key={character.id}
-                  priority
-                />
-              ))}
-            </div>
-            <div className="arcade-hero-stats" aria-label="Game details">
-              <ArcadeStat icon={<Users aria-hidden="true" />} label="players" value="3–12" />
-              <ArcadeStat icon={<Clock aria-hidden="true" />} label="minutes" value="15–45" />
-            </div>
-            <p className="arcade-hero-copy">One word. One liar. Everyone watching.</p>
-          </div>
-
-          <div className="arcade-cabinet__deck" id="play">
-            <a className="arcade-button arcade-button--pink" href="/play">
-              <Gamepad aria-hidden="true" />
-              Host game
-              <ArrowRight aria-hidden="true" />
-            </a>
-            <span className="arcade-versus" aria-hidden="true">
-              VS
-            </span>
-            <a className="arcade-button arcade-button--cyan" href="/play?join=1">
-              <Play aria-hidden="true" />
-              Join game
-              <ArrowRight aria-hidden="true" />
-            </a>
-          </div>
-
-          <div className="arcade-cabinet__ticker" aria-label="Arcade high score">
-            <Crown aria-hidden="true" />
-            <span>TOP LIAR</span>
-            <strong>PIXELCHEAT</strong>
-            <b>12345 PTS</b>
-            <Alien aria-hidden="true" />
-          </div>
-
-          <a className="arcade-downlink" href="#how-it-works" aria-label="Continue to how it works">
-            <ChevronDown aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
-      <section className="arcade-section arcade-how" id="how-it-works" aria-labelledby="how-title">
-        <ArcadeHeading id="how-title">How it works</ArcadeHeading>
-        <div className="arcade-steps">
-          <article
-            className="arcade-step arcade-reveal"
-            style={{ "--accent": "#24e5ff" } as CSSProperties}
-          >
-            <span className="arcade-step__number">01</span>
-            <h3>Create a room</h3>
-            <div className="arcade-step__visual arcade-step__visual--cabinet">
-              <CharacterImage character={characters[0]} className="arcade-step__side-character" />
-              <img
-                alt=""
-                className="arcade-step__mini-cabinet"
-                height="1200"
-                loading="lazy"
-                src="/arcade/cabinet-1200.webp"
-                width="1200"
-              />
-              <span>
-                ROOM
-                <br />
-                B421
-              </span>
-              <CharacterImage character={characters[1]} className="arcade-step__side-character" />
-            </div>
-            <p>
-              Host a lobby, share the six-character code, and bring everyone into the same room.
-            </p>
-          </article>
-
-          <article
-            className="arcade-step arcade-reveal"
-            style={{ "--accent": "#ffdd3f" } as CSSProperties}
-          >
-            <span className="arcade-step__number">02</span>
-            <h3>Reveal the word</h3>
-            <div className="arcade-step__visual arcade-step__visual--word">
-              <img
-                alt=""
-                className="arcade-step__word-cabinet"
-                height="1200"
-                loading="lazy"
-                src="/arcade/cabinet-1200.webp"
-                width="1200"
-              />
-              <Eye aria-hidden="true" />
-              <strong>PIZZA</strong>
-            </div>
-            <p>Most players get the secret word. One player gets only a role and has to bluff.</p>
-          </article>
-
-          <article
-            className="arcade-step arcade-reveal"
-            style={{ "--accent": "#67ff72" } as CSSProperties}
-          >
-            <span className="arcade-step__number">03</span>
-            <h3>Find the impostor</h3>
-            <div className="arcade-step__visual arcade-step__visual--crew">
-              {characters.slice(1, 5).map((character) => (
-                <CharacterImage character={character} key={character.id} />
-              ))}
-              <Message className="arcade-speech" aria-hidden="true" />
-            </div>
-            <p>
-              Talk, bait, accuse, and make the final read before the liar learns enough to blend in.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <section className="arcade-section arcade-lobby" id="lobby" aria-labelledby="lobby-title">
-        <ArcadeHeading id="lobby-title">Live lobby</ArcadeHeading>
-        <div className="arcade-player-grid arcade-reveal" aria-label="Demo lobby players">
-          {lobbyCrew.map((character, index) => (
-            <button
-              aria-pressed={selectedPlayer === index}
-              className={selectedPlayer === index ? "arcade-player is-selected" : "arcade-player"}
-              key={character.id}
-              onClick={() => setSelectedPlayer(index)}
-              style={{ "--accent": character.accent } as CSSProperties}
-              type="button"
+    <div className="arcade-sky" aria-hidden="true">
+      <svg viewBox="0 0 1600 920" preserveAspectRatio="xMidYMid slice">
+        {Array.from({ length: 188 }, (_, i) => {
+          const x = (i * 947.64) % 1600,
+            y = ((i + 24) * (i + 5) * 0.775) % 748;
+          const r = i % 19 ? (i % 3) + 1 : 4;
+          return (
+            <g
+              key={i}
+              transform={"translate(" + x + " " + y + ")"}
+              fill={["#fff", "#54dfff", "#bea3ff", "#ff8be5"][i % 4]}
+              opacity={0.24 + ((i * 3.13) % 0.65)}
             >
-              <span className="arcade-player__slot">{index + 1}</span>
-              <CharacterImage character={character} />
-              <strong>{character.name}</strong>
-              <span className="arcade-player__ready">
-                <Check aria-hidden="true" /> Ready
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="arcade-room-status arcade-reveal" aria-live="polite">
-          <span>
-            <Globe aria-hidden="true" /> Room preview: B421QZ
-          </span>
-          <i aria-hidden="true" />
-          <strong>6 / 12 players ready</strong>
-          <i aria-hidden="true" />
-          <span>
-            {selectedPlayer === null
-              ? "Choose a player card"
-              : `${lobbyCrew[selectedPlayer]?.name} selected`}
-          </span>
-        </div>
-      </section>
-
-      <section className="arcade-section arcade-modes" id="modes" aria-labelledby="modes-title">
-        <ArcadeHeading id="modes-title">Game modes</ArcadeHeading>
-        <div className="arcade-mode-grid arcade-reveal" aria-label="Supported game modes">
-          {(Object.keys(modeDetails) as ModeId[]).map((modeId) => {
-            const mode = modeDetails[modeId];
+              <rect width={r} height={r} />
+              {i % 19 === 0 && <path d="M1 -6h2v5h2v2h5v2H5v2H3v5H1V5h-2V3h-5V1h5v-2h2Z" />}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="horizon">
+        <svg viewBox="0 0 1600 235" preserveAspectRatio="none">
+          {Array.from({ length: 3 }, (_, j) => {
+            const peaks = Array.from({ length: 51 }, (_, i) => {
+              const x = i * 32;
+              const y =
+                218 -
+                (0.53 + 0.47 * Math.cos(i * 0.22 + j * 0.52)) *
+                  (57 + Math.sin(i * 0.89 + j * 1.1) * 34 + ((i * 17.53) % 29)) *
+                  (2.03 - j * 0.62);
+              return [x, y] as const;
+            });
             return (
-              <button
-                aria-pressed={selectedMode === modeId}
-                className={selectedMode === modeId ? "arcade-mode is-selected" : "arcade-mode"}
-                key={modeId}
-                onClick={() => setSelectedMode(modeId)}
-                style={{ "--accent": mode.accent } as CSSProperties}
-                type="button"
-              >
-                <span className="arcade-mode__icon">{mode.icon}</span>
-                <span className="arcade-mode__copy">
-                  <strong>{mode.title}</strong>
-                  <span>{mode.description}</span>
-                  <small>Best for: {mode.bestFor}</small>
-                </span>
-                <span className="arcade-mode__lineup" aria-hidden="true">
-                  {characters
-                    .slice(modeId === "accusation" ? 3 : 7, modeId === "accusation" ? 8 : 12)
-                    .map((character) => (
-                      <CharacterImage character={character} key={character.id} />
-                    ))}
-                </span>
-              </button>
+              <g key={j} stroke={["#9941f7", "#6564fa", "#4735bd"][j]} strokeWidth="1.2">
+                <path
+                  d={"M0 235L" + peaks.map((pt) => pt.join(" ")).join("L") + "L1600 235Z"}
+                  fill={["#371471", "#190d51", "#0b0925"][j]}
+                />
+                {peaks.map(([x, y], i) => (
+                  <path
+                    key={i}
+                    d={"M" + x + " " + y + "L" + (x + Math.sin(i) * 97) + " 235"}
+                    fill="none"
+                    opacity=".53"
+                  />
+                ))}
+              </g>
             );
           })}
-        </div>
-        <p className="arcade-mode-status arcade-reveal" role="status">
-          Cartridge selected: <strong>{modeDetails[selectedMode].title}</strong>
-        </p>
-      </section>
-
-      <section className="arcade-ready" aria-labelledby="ready-title">
-        <CharacterImage
-          character={characters[1]}
-          className="arcade-ready__character arcade-reveal"
-        />
-        <div className="arcade-ready__copy arcade-reveal">
-          <h2 id="ready-title">
-            <Zap aria-hidden="true" /> Ready to play? <Zap aria-hidden="true" />
-          </h2>
-          <p>Start the room. Share the code. Find the liar.</p>
-          <div className="arcade-ready__actions">
-            <a className="arcade-button arcade-button--pink" href="/play">
-              Host game <ArrowRight aria-hidden="true" />
-            </a>
-            <a className="arcade-button arcade-button--cyan" href="/play?join=1">
-              Join game <ArrowRight aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-        <img
-          alt=""
-          className="arcade-ready__cabinet arcade-reveal"
-          height="1200"
-          loading="lazy"
-          src="/arcade/cabinet-1200.webp"
-          width="1200"
-        />
-      </section>
-    </main>
-  );
-}
-
-function arcadeCharacter(id: string, name: string, accent: string): ArcadeCharacter {
-  return { id, name, accent, src: `/arcade/characters/${id}.webp` };
-}
-
-function CharacterImage({
-  character,
-  className,
-  priority = false
-}: {
-  character: ArcadeCharacter;
-  className?: string | undefined;
-  priority?: boolean;
-}) {
-  return (
-    <img
-      alt=""
-      className={className}
-      decoding="async"
-      height="512"
-      loading={priority ? "eager" : "lazy"}
-      src={character.src}
-      width="512"
-    />
-  );
-}
-
-function ArcadeStat({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
-  return (
-    <span className="arcade-stat">
-      {icon}
-      <strong>{value}</strong>
-      <span>{label}</span>
-    </span>
-  );
-}
-
-function ArcadeHeading({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <div className="arcade-heading arcade-reveal">
-      <span aria-hidden="true" />
-      <i aria-hidden="true" />
-      <h2 id={id}>{children}</h2>
-      <i aria-hidden="true" />
-      <span aria-hidden="true" />
+        </svg>
+        <div className="grid-floor" />
+      </div>
     </div>
   );
 }
 
-function useArcadeMotion(rootRef: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) return;
-
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
-
-    const start = async () => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger")
-      ]);
-      if (cancelled) return;
-
-      gsap.registerPlugin(ScrollTrigger);
-      const context = gsap.context(() => {
-        gsap.fromTo(
-          ".arcade-hero-reveal",
-          { opacity: 0, y: 24, scale: 0.985 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }
-        );
-        gsap.utils.toArray<HTMLElement>(".arcade-reveal").forEach((element) => {
-          gsap.fromTo(
-            element,
-            { opacity: 0, y: 24 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.65,
-              ease: "power3.out",
-              scrollTrigger: { trigger: element, start: "top 88%", once: true }
-            }
-          );
-        });
-        gsap.to(".arcade-hero-crew img", {
-          y: -5,
-          duration: 1.35,
-          ease: "steps(3)",
-          repeat: -1,
-          yoyo: true,
-          stagger: 0.1
-        });
-      }, root);
-      cleanup = () => context.revert();
-    };
-
-    void start().catch(() => undefined);
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, [rootRef]);
+function ArcadeActions({
+  mode,
+  avatar,
+  hero = false
+}: {
+  mode: GameMode;
+  avatar?: ArcadeAvatarId | undefined;
+  hero?: boolean;
+}) {
+  const suffix = avatar ? "&avatar=" + avatar : "";
+  return (
+    <div className={hero ? "arcade-actions" : "arcade-actions arcade-ready__actions"}>
+      <a className="arcade-button host-key" href={"/play?mode=" + mode + suffix}>
+        <Gamepad aria-hidden="true" />
+        Host game
+      </a>
+      <a className="arcade-button join-key" href={"/play?join=1" + suffix}>
+        <Login aria-hidden="true" />
+        Join game
+      </a>
+    </div>
+  );
 }
 
-function ArcadeStarfield() {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const mount = mountRef.current;
-    if (!mount) return;
-
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
-
-    const start = async () => {
-      const THREE = await import("three");
-      if (cancelled) return;
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
-      camera.position.z = 8;
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.setClearColor(0x000000, 0);
-      renderer.domElement.setAttribute("aria-hidden", "true");
-      mount.appendChild(renderer.domElement);
-
-      const geometry = new THREE.BufferGeometry();
-      const positions = new Float32Array(720 * 3);
-      for (let index = 0; index < positions.length; index += 3) {
-        positions[index] = (seededCoordinate(index, 12.9898) - 0.5) * 22;
-        positions[index + 1] = (seededCoordinate(index, 78.233) - 0.5) * 18;
-        positions[index + 2] = (seededCoordinate(index, 37.719) - 0.5) * 10;
-      }
-      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const material = new THREE.PointsMaterial({
-        color: 0xdce8ff,
-        size: 0.035,
-        transparent: true,
-        opacity: 0.72,
-        sizeAttenuation: true
-      });
-      const stars = new THREE.Points(geometry, material);
-      scene.add(stars);
-
-      const resize = () => {
-        const width = Math.max(1, mount.clientWidth);
-        const height = Math.max(1, mount.clientHeight);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        renderer.setSize(width, height, false);
-      };
-      resize();
-      window.addEventListener("resize", resize);
-
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let frame = 0;
-      const render = () => {
-        stars.rotation.y += 0.00016;
-        stars.rotation.x += 0.00003;
-        renderer.render(scene, camera);
-        if (!reducedMotion) frame = window.requestAnimationFrame(render);
-      };
-      render();
-
-      cleanup = () => {
-        window.cancelAnimationFrame(frame);
-        window.removeEventListener("resize", resize);
-        geometry.dispose();
-        material.dispose();
-        renderer.dispose();
-        renderer.domElement.remove();
-      };
-    };
-
-    void start().catch(() => undefined);
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, []);
-
-  return <div className="arcade-starfield" ref={mountRef} />;
+function useArcadeSound() {
+  const [sound, setSound] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  useEffect(
+    () => () => {
+      void audio.current?.close();
+    },
+    []
+  );
+  const play = (notes: number[]) => {
+    if (!window.AudioContext) return;
+    const context = (audio.current ??= new AudioContext());
+    if (context.state === "suspended") void context.resume();
+    notes.forEach((hz, i) => {
+      const start = context.currentTime + i * 0.065;
+      const osc = context.createOscillator(),
+        gain = context.createGain();
+      osc.type = "square";
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.026, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.155);
+      osc.connect(gain);
+      gain.connect(context.destination);
+      osc.start(start);
+      osc.stop(start + 0.16);
+    });
+  };
+  return {
+    sound,
+    toggle: () => {
+      if (!sound) play([392, 523, 784]);
+      setSound(!sound);
+    },
+    chime: () => {
+      if (sound) play([523, 660]);
+    }
+  };
 }
 
-function seededCoordinate(index: number, multiplier: number) {
-  const value = Math.sin((index + 1) * multiplier) * 43758.5453;
-  return value - Math.floor(value);
+export function LandingExperience() {
+  const [mode, setMode] = useState<GameMode>("accusation");
+  const [selection, choose] = useState<ArcadeAvatarId>();
+  const avatar = selection ?? featured;
+  const index = AVATARS.indexOf(avatar);
+  const { sound, toggle, chime } = useArcadeSound();
+  const { screen, current } = useScreenScroll();
+  function cycle(step: number) {
+    choose(AVATARS[(index + step + AVATARS.length) % AVATARS.length]);
+  }
+  const suffix = selection ? "&avatar=" + selection : "";
+  return (
+    <main
+      className="arcade-landing"
+      onClick={(event) => {
+        if ((event.target as Element).closest("a,button:not(.sound-key)")) chime();
+      }}
+    >
+      <a className="skip-link" href="#play">
+        Skip to play
+      </a>
+      <div className="launch">
+        <Sky />
+        <section className="arcade-hero" aria-labelledby="arcade-title">
+          <h1 id="arcade-title" className="sr-only">
+            Impostor
+          </h1>
+          <CabinetStage start={"/play?mode=" + mode + suffix}>
+            <header className="arcade-nav">
+              <nav aria-label="Game guide">
+                <a
+                  href="#top"
+                  aria-label="Game home"
+                  title="Game home"
+                  aria-current={current === "top" ? "location" : undefined}
+                >
+                  <Home aria-hidden="true" />
+                </a>
+                <a
+                  href="#how-it-works"
+                  aria-label="How to play"
+                  aria-current={current === "how-it-works" ? "location" : undefined}
+                >
+                  <span className="full-label">How to play</span>
+                  <span className="short-label">Rules</span>
+                </a>
+                <a href="#lobby" aria-current={current === "lobby" ? "location" : undefined}>
+                  Characters
+                </a>
+                <a
+                  href="#modes"
+                  aria-label="Game modes"
+                  aria-current={current === "modes" ? "location" : undefined}
+                >
+                  <span className="full-label">Game modes</span>
+                  <span className="short-label">Modes</span>
+                </a>
+              </nav>
+              <button
+                type="button"
+                className="sound-key"
+                aria-label="Menu sounds"
+                title="Menu sounds"
+                aria-pressed={sound}
+                onClick={toggle}
+              >
+                {sound ? <Volume3 aria-hidden="true" /> : <Volume aria-hidden="true" />}
+                <span>Sound {sound ? "on" : "off"}</span>
+              </button>
+            </header>
+            <div
+              className="crt-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Game information"
+              ref={screen}
+            >
+              <div id="top" className="crt-cover" tabIndex={-1}>
+                <div className="arcade-intro">
+                  <div className="coin-label">
+                    <Alien aria-hidden="true" />
+                    Social deduction
+                  </div>
+                  <p className="arcade-title" aria-label="Bluff. Detect. Survive.">
+                    <span>Bluff.</span> <span>Detect.</span> <span>Survive.</span>
+                  </p>
+                </div>
+                <div className="arcade-cabinet__deck" id="play" tabIndex={-1}>
+                  <p className="arcade-hero-copy">
+                    One player doesn’t know the secret word.
+                    <br /> Can you spot the impostor?
+                  </p>
+                  <ArcadeActions mode={mode} avatar={selection} hero />
+                </div>
+                <div className="arcade-stats">
+                  <span>
+                    <Users aria-hidden="true" />
+                    3–12 players
+                  </span>
+                  <span>
+                    <Clock aria-hidden="true" />
+                    15–45 min
+                  </span>
+                  <span>
+                    <Zap aria-hidden="true" />
+                    No accounts
+                  </span>
+                </div>
+              </div>
+              <section className="arcade-section guide" id="how-it-works" tabIndex={-1}>
+                <h2>How to play</h2>
+                <ol className="rules">
+                  {steps.map(({ title, copy }, i) => (
+                    <li key={title}>
+                      <RuleArt index={i} />
+                      <div>
+                        <h3>
+                          <span aria-hidden="true">0{i + 1}</span>
+                          {title}
+                        </h3>
+                        <p>{copy}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+              <section className="arcade-section gallery" id="lobby" tabIndex={-1}>
+                <div className="content">
+                  <div className="collection">
+                    <h2>Lobby preview</h2>
+                    <p>Pick a character for your next room.</p>
+                    <div className="portraits" role="group" aria-label="Choose a character">
+                      {AVATARS.map((id) => (
+                        <button
+                          type="button"
+                          key={id}
+                          onClick={() => choose(id)}
+                          aria-label={getAvatarLabel(id)}
+                          aria-pressed={avatar === id}
+                          title={getAvatarLabel(id)}
+                        >
+                          <img alt="" loading="lazy" src={getAvatarAssetPath(id)} />
+                        </button>
+                      ))}
+                    </div>
+                    <a className="use-character" href={"/play?mode=" + mode + "&avatar=" + avatar}>
+                      Play as {getAvatarLabel(avatar)} <ArrowRight aria-hidden="true" />
+                    </a>
+                  </div>
+                  <div className="showcase">
+                    <CharacterStage avatars={[avatar]} className="collection-toy" interactive />
+                    <div className="cast-controls">
+                      <button
+                        type="button"
+                        onClick={() => cycle(-1)}
+                        aria-label="Previous character"
+                      >
+                        <ChevronLeft aria-hidden="true" />
+                      </button>
+                      <span aria-live="polite">{getAvatarLabel(avatar)}</span>
+                      <button type="button" onClick={() => cycle(1)} aria-label="Next character">
+                        <ChevronRight aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <div className="screen-end" id="modes" tabIndex={-1}>
+                <section className="arcade-section game-modes">
+                  <h2>Game modes</h2>
+                  <div className="cartridges">
+                    {modes.map(({ name, id, icon: Icon, copy }) => (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={mode === id}
+                        onClick={() => setMode(id)}
+                      >
+                        <Icon aria-hidden="true" />
+                        <strong>{name}</strong>
+                        {mode === id && <Check aria-hidden="true" />}
+                        <span>{copy}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <ArcadeActions mode={mode} avatar={selection} />
+                </section>
+                <footer className="arcade-footer">
+                  <a href="#top" className="logo-link" aria-label="Back to top">
+                    <BrandWordmark alt="" />
+                  </a>
+                  <a href="/privacy">Privacy and room data</a>
+                  <a
+                    href="https://github.com/besnik-imeri/impostor/issues/new"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Send feedback
+                  </a>
+                </footer>
+              </div>
+            </div>
+            <div className="screen-track" aria-hidden="true">
+              <div />
+            </div>
+          </CabinetStage>
+        </section>
+      </div>
+    </main>
+  );
 }

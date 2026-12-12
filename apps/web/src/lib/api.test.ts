@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { createRoomSocket } from "./api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createRoomSocket, resumeRoom, RoomRequestError } from "./api";
 
 const originalWebSocket = globalThis.WebSocket;
 const originalWindow = globalThis.window;
@@ -12,6 +12,7 @@ describe("api client", () => {
   afterEach(() => {
     globalThis.WebSocket = originalWebSocket;
     globalThis.window = originalWindow;
+    vi.unstubAllGlobals();
   });
 
   it("opens room sockets without putting tokens in the URL", () => {
@@ -22,7 +23,35 @@ describe("api client", () => {
 
     const socket = createRoomSocket("ABC123") as unknown as FakeWebSocket;
 
-    expect(socket.url).toBe("wss://impostor.localhost/api/rooms/ABC123/socket");
+    expect(socket.url).toBe("wss://impostor.localhost/api/rooms/ABC123/socket?v=2");
     expect(socket.url).not.toContain("token=");
+  });
+  it("resumes with the signed cookie and bypasses caches", async () => {
+    const session = { room: { code: "ABC123" }, player: { playerId: "seat-1" } };
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(session)));
+    vi.stubGlobal("fetch", fetch);
+    expect(await resumeRoom("ABC123")).toEqual(session);
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/rooms/ABC123/session",
+      expect.objectContaining({ method: "GET", credentials: "include", cache: "no-store" })
+    );
+  });
+  it("preserves status and terminal error code for session recovery", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ code: "ROOM_EXPIRED", message: "Room expired." }), {
+            status: 410
+          })
+        )
+      )
+    );
+    await expect(resumeRoom("ABC123")).rejects.toMatchObject({
+      status: 410,
+      code: "ROOM_EXPIRED",
+      message: "Room expired."
+    });
+    await expect(resumeRoom("ABC123")).rejects.toBeInstanceOf(RoomRequestError);
   });
 });

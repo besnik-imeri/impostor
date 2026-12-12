@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   canStartGame,
+  buildPrivateSnapshot,
   createAccusation,
   createPlayer,
   createRoomState,
   createSeededRng,
   createSuspicion,
   joinRoom,
+  kickPlayer,
+  leavePlayer,
   restartGame,
   resolveTimerExpiry,
   setPlayerReady,
+  setPlayerConnected,
   startNextRound,
   updateRoomConfig
 } from "../src";
@@ -214,5 +218,54 @@ describe("room state", () => {
     expect(() => updateRoomConfig(state, "host", { maxPlayers: 3 }, now + 3)).toThrow(
       /lower than the number/i
     );
+  });
+
+  it("clears offline readiness and cannot select an absent player for a new round", () => {
+    const lobby = setPlayerConnected(readyLobby(), "p2", false, now + 1);
+    expect(lobby.players.find((candidate) => candidate.id === "p2")?.ready).toBe(false);
+    expect(canStartGame(lobby)).toBe(false);
+    expect(() => startNextRound(lobby, "host", now + 2, createSeededRng(7))).toThrow(/ready/i);
+  });
+
+  it("cancels an active round on removal without changing completed scores", () => {
+    let state = startNextRound(readyLobby(), "host", now, createSeededRng(7));
+    state = { ...state, players: state.players.map((candidate) => ({ ...candidate, score: 4 })) };
+    state = kickPlayer(state, "host", "p2", now + 1);
+    expect(state.phase).toBe("lobby");
+    expect(state.currentRoundId).toBeUndefined();
+    expect(state.rounds).toHaveLength(0);
+    expect(state.players.every((candidate) => candidate.score === 4 && !candidate.ready)).toBe(
+      true
+    );
+  });
+
+  it("elects the oldest connected player with an id tie-break when the host leaves", () => {
+    const state = leavePlayer(readyLobby(), "host", now + 1);
+    expect(state.players.find((candidate) => candidate.isHost)?.id).toBe("p2");
+  });
+
+  it("rejects actions exactly at the deadline and provides round-bound private roles", () => {
+    const state = startNextRound(readyLobby(), "host", now, createSeededRng(7));
+    const round = state.rounds[0]!;
+    const civilian = state.players.find((candidate) => candidate.id !== round.impostorId)!;
+    expect(() => createAccusation(state, civilian.id, round.impostorId, round.endsAt)).toThrow(
+      /expired/i
+    );
+    expect(() => createSuspicion(state, civilian.id, round.impostorId, round.endsAt)).toThrow(
+      /expired/i
+    );
+    expect(buildPrivateSnapshot(state, civilian.id).roundId).toBe(round.id);
+    expect(buildPrivateSnapshot(state, round.impostorId).visibleWord).toBe("IMPOSTOR");
+  });
+
+  it("does not reuse a round id after a new setup", () => {
+    let state = startNextRound(readyLobby(), "host", now, createSeededRng(7));
+    const firstRound = state.rounds[0]!;
+    state = resolveTimerExpiry(state, firstRound.endsAt);
+    state = restartGame(state, "host", firstRound.endsAt + 1);
+    for (const joinedPlayer of state.players)
+      state = setPlayerReady(state, joinedPlayer.id, true, firstRound.endsAt + 2);
+    state = startNextRound(state, "host", firstRound.endsAt + 3, createSeededRng(7));
+    expect(state.rounds[0]!.id).not.toBe(firstRound.id);
   });
 });

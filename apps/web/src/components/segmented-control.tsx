@@ -1,4 +1,4 @@
-import { Crosshair, Eye, ShieldQuestion } from "lucide-react";
+import { Crosshair, Eye } from "lucide-react";
 
 interface SegmentedControlProps<TValue extends string> {
   label: string;
@@ -23,7 +23,7 @@ export function SegmentedControl<TValue extends string>({
       return <Eye size={34} strokeWidth={2.5} />;
     }
 
-    return <ShieldQuestion size={34} strokeWidth={2.5} />;
+    return <Eye size={24} />;
   };
 
   return (
@@ -47,7 +47,7 @@ export function SegmentedControl<TValue extends string>({
                 <span>
                   {option.value === "accusation"
                     ? "Find the impostor by direct accusation."
-                    : "Gather clues and vote out suspects."}
+                    : "Lock one suspicion. Accusations still end the round."}
                 </span>
               </>
             ) : (
@@ -55,15 +55,6 @@ export function SegmentedControl<TValue extends string>({
             )}
           </button>
         ))}
-        {isModePicker ? (
-          <button aria-disabled="true" className="is-disabled" disabled type="button">
-            <span className="mode-card-icon is-reverse" aria-hidden="true">
-              {modeIcon("reverse")}
-            </span>
-            <strong>Reverse Psychology</strong>
-            <span>Coming soon. The impostor knows the word.</span>
-          </button>
-        ) : null}
       </div>
     </fieldset>
   );
