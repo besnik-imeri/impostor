@@ -1022,6 +1022,38 @@
 .target-button:disabled {
   opacity: 0.55;
 }
+.room-suspicions {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.room-suspicions h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 1.375rem;
+}
+.room-suspicions svg,
+.room-suspicions bdi:last-child {
+  color: var(--cyan);
+}
+.room-suspicions p,
+.room-suspicions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.room-suspicions li + li {
+  margin-top: 6px;
+}
+.room-suspicions bdi {
+  color: var(--ink);
+  font-weight: 700;
+}
 .confirmation-player {
   display: flex;
   gap: 16px;

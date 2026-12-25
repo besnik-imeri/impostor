@@ -24,6 +24,29 @@ import { getAvatarAssetPath } from "../lib/avatars";
 import { Button, Dialog, Notice } from "./game-ui";
 import type { RoomCommand } from "../lib/use-room-session";
 
+function RoomSuspicions({ room }: { room: PublicRoomSnapshot }) {
+  const round = room.currentRound;
+  if (room.config.mode !== "suspicion" || !round) return null;
+  const nickname = (id: string) =>
+    room.players.find((player) => player.id === id)?.nickname ?? "Former player";
+  return (
+    <section className="room-suspicions" aria-label="Room suspicions">
+      <h2>
+        <Eye size={20} aria-hidden="true" />
+        Room suspicions
+      </h2>
+      {!round.suspicions.length && <p>No suspicions locked yet.</p>}
+      <ul aria-live="polite" aria-relevant="additions">
+        {round.suspicions.map(({ suspectingPlayerId, targetPlayerId }) => (
+          <li key={suspectingPlayerId}>
+            <bdi>{nickname(suspectingPlayerId)}</bdi> suspects <bdi>{nickname(targetPlayerId)}</bdi>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function RoundBoard({
   room,
   me,
@@ -191,7 +214,7 @@ export function RoundBoard({
                 ? "Only non-impostors can accuse. Choose a player, then confirm to end the round."
                 : suspicion
                   ? `Suspicion locked: ${room.players.find((player) => player.id === suspicion.targetPlayerId)?.nickname ?? "your chosen player"}. Non-impostors can still accuse.`
-                  : "Choose one player. Your suspicion is final and scores when the round ends."}
+                  : "Everyone sees who you suspect once you lock it in. You score at the end of the round."}
           </p>
           <div
             className="target-list"
@@ -226,6 +249,7 @@ export function RoundBoard({
                 </button>
               ))}
           </div>
+          <RoomSuspicions room={room} />
         </section>
       </div>
       {target ? (
@@ -240,7 +264,7 @@ export function RoundBoard({
           <p>
             {action === "accuse"
               ? "Only non-impostors can accuse. An accepted accusation ends the round immediately for everyone. A wrong accusation costs you 2 points."
-              : "You get one suspicion per round and cannot change it. The round continues after you confirm."}
+              : "Everyone will see who you suspect. You get one guess and cannot change it. The round continues."}
           </p>
           <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setTarget(undefined)}>
@@ -366,6 +390,7 @@ export function ResultsPanel({
           </ol>
         </section>
       </div>
+      <RoomSuspicions room={room} />
       <div className="result-actions">
         {me.isHost ? (
           <>

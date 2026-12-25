@@ -48,7 +48,7 @@ const modes = [
     id: "suspicion",
     name: "Suspicion",
     icon: Eye,
-    copy: "Lock in a private guess for points. Players with the word can still accuse."
+    copy: "Everyone sees who you suspect. Players with the word can still accuse."
   }
 ] as const;
 const featured: ArcadeAvatarId = "neon-ninja";

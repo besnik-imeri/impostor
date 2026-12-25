@@ -71,6 +71,7 @@ Scoring:
 
 Suspicion mode adds one non-retractable suspicion per player during the round. Accusations still resolve the round immediately.
 The impostor may mark another player as suspicious, but the impostor cannot accuse.
+Once you confirm, everyone in the room sees who you suspect. These guesses stay visible through the results and clear when the next round starts.
 
 Scoring:
 

@@ -199,6 +199,35 @@ describe("room lifecycle in the real Workers runtime", () => {
     }
   });
 
+  it("shares locked suspicions with every seat on broadcast and resume", async () => {
+    const game = await party(3, { mode: "suspicion" });
+    const round = (await start(game)).rounds[0]!;
+    const sender = game.seats[0]!;
+    const suspectingPlayerId = sender.session.player.playerId;
+    const targetPlayerId = game.seats[1]!.session.player.playerId;
+    await sender.channel.send({
+      type: "player.suspect.create",
+      payload: { roundId: round.id, targetPlayerId }
+    });
+    for (const seat of game.seats) {
+      const live = await seat.channel.waitFor(
+        "room.snapshot",
+        (event) => event.payload.currentRound?.suspicions.length === 1
+      );
+      const response = await SELF.fetch(`${origin}/api/rooms/${game.code}/session`, {
+        headers: headers(seat.cookie)
+      });
+      const { room } = (await response.json()) as RoomSessionResponse;
+      for (const snapshot of [live.payload, room]) {
+        expect(snapshot.currentRound?.suspicions).toMatchObject([
+          { suspectingPlayerId, targetPlayerId }
+        ]);
+        expect(snapshot.currentRound).not.toHaveProperty("secretWord");
+        expect(snapshot.currentRound).not.toHaveProperty("impostorId");
+      }
+    }
+  });
+
   it("supports all 12 participants with one private snapshot per player", async () => {
     const game = await party(12);
     const state = await start(game);

@@ -47,7 +47,7 @@ export function SegmentedControl<TValue extends string>({
                 <span>
                   {option.value === "accusation"
                     ? "Find the impostor by direct accusation."
-                    : "Lock one suspicion. Accusations still end the round."}
+                    : "Everyone sees your locked guess. Accusations end the round."}
                 </span>
               </>
             ) : (

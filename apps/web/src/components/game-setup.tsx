@@ -92,7 +92,7 @@ export function ConfigFields({
           <p className="mode-explanation">
             {config.mode === "accusation"
               ? "A confirmed accusation ends the round."
-              : "Lock one suspicion. Accusations still end the round."}
+              : "Everyone sees your locked guess. Accusations end the round."}
           </p>
           <details className="setup-settings">
             <summary>

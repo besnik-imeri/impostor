@@ -26,7 +26,7 @@ export function HelpDialog({ mode, onClose }: { mode: GameMode; onClose: () => v
         <h3>{mode === "suspicion" ? "Suspicion mode" : "Accusation mode"}</h3>
         <p>
           {mode === "suspicion"
-            ? "Everyone, including the impostor, may lock one suspicion. You cannot change it. Suspicions score when the round ends. Non-impostors may still make a final accusation."
+            ? "Everyone, including the impostor, may lock one suspicion. Everyone sees who you suspect as soon as you confirm. You cannot change it. Suspicions score when the round ends. Non-impostors may still make a final accusation."
             : "Catch the impostor before time runs out. Correct accusations help your team; a wrong accusation lets the impostor get away."}
         </p>
         <h3>Points</h3>
