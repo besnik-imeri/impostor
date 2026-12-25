@@ -489,7 +489,7 @@ export class RoomDurableObject {
       this.endAll("ended");
       return;
     }
-    const before = structuredClone(room);
+    // Keep the original room for event comparisons. Transitions below replace changed records.
     let changed = false;
     for (const socket of this.ctx.getWebSockets()) {
       const session = socket.deserializeAttachment() as SocketSession | undefined;
@@ -548,7 +548,7 @@ export class RoomDurableObject {
     }
     if (changed) {
       this.saveRoom();
-      this.broadcastChanges(before);
+      this.broadcastChanges(room);
       this.broadcastSnapshots();
     }
   }

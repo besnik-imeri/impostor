@@ -571,10 +571,7 @@ describe("room lifecycle in the real Workers runtime", () => {
     );
     const snapshotCount = channel.history.filter((event) => event.type === "room.snapshot").length;
     channel.socket.send(JSON.stringify({ type: "client.heartbeat" }));
-    // A subsequent acknowledged mutation is a barrier after the queued heartbeat.
-    await runInDurableObject(game.stub, (instance) =>
-      (instance as unknown as { alarm(): Promise<void> }).alarm()
-    );
+    await channel.waitFor("heartbeat.ack");
     const after = await runInDurableObject(
       game.stub,
       (_instance, state) =>
