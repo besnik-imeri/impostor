@@ -296,7 +296,22 @@ export class RoomDurableObject {
     });
   }
 
-  webSocketClose(socket: WebSocket): Promise<void> {
+  webSocketClose(socket: WebSocket, code: number, reason: string): Promise<void> {
+    // Hibernatable sockets require an explicit reply to a peer's Close frame.
+    if (socket.readyState === WebSocket.CLOSING && code !== 1006) {
+      try {
+        if (code === 1005) socket.close();
+        else socket.close(code, reason);
+      } catch {
+        // A transport failure must not prevent presence cleanup.
+      }
+    }
+    return this.disconnect(socket);
+  }
+  webSocketError(socket: WebSocket): Promise<void> {
+    return this.disconnect(socket);
+  }
+  private disconnect(socket: WebSocket): Promise<void> {
     return this.exclusive(async () => {
       const session = socket.deserializeAttachment() as SocketSession | undefined;
       if (!session || session.ended) return;
@@ -305,9 +320,6 @@ export class RoomDurableObject {
       await this.advanceTime(Date.now());
       await this.scheduleAlarm();
     });
-  }
-  webSocketError(socket: WebSocket): Promise<void> {
-    return this.webSocketClose(socket);
   }
   alarm(): Promise<void> {
     return this.exclusive(async () => {

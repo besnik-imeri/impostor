@@ -520,6 +520,10 @@ describe("room lifecycle in the real Workers runtime", () => {
     await host.send({ type: "player.ready.set", payload: { ready: true } });
     await peer.waitFor("room.snapshot", (event) => event.payload.players[0]!.ready);
     await evictDurableObject(game.stub);
+    const closed = vi.fn();
+    host.socket.addEventListener("close", (event) =>
+      closed(event.code, event.reason, event.wasClean)
+    );
     host.socket.close(1000, "Disconnect");
 
     const snapshot = await peer.waitFor(
@@ -529,6 +533,16 @@ describe("room lifecycle in the real Workers runtime", () => {
     expect(snapshot.payload.players[0]).toMatchObject({ isHost: true, ready: false });
     expect(snapshot.payload.hostTransferAt).toBeDefined();
     expect((await read(game)).players[0]!.connected).toBe(false);
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(1000, "Disconnect", true));
+  });
+
+  it("completes the close handshake when a client supplies no status", async () => {
+    const game = await party(1);
+    const { socket } = game.seats[0]!.channel;
+    const closed = vi.fn();
+    socket.addEventListener("close", (event) => closed(event.wasClean));
+    socket.close();
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(true));
   });
 
   it("restores legacy JSON and accepted sockets after Durable Object eviction", async () => {
@@ -618,6 +632,38 @@ describe("room lifecycle in the real Workers runtime", () => {
       (await channel.waitFor("command.rejected", (event) => event.payload.code === "RATE_LIMITED"))
         .payload.code
     ).toBe("RATE_LIMITED");
+  });
+
+  it("renews presence with a late heartbeat across the round deadline", async () => {
+    const game = await party(3, { roundDurationSeconds: 30 });
+    await start(game);
+    const host = game.seats[0]!;
+    await runInDurableObject(game.stub, async (instance, state) => {
+      const durable = instance as unknown as {
+        room: RoomState;
+        webSocketMessage(socket: WebSocket, message: string): Promise<void>;
+        alarm(): Promise<void>;
+      };
+      const socket = state.getWebSockets(host.session.player.playerId)[0]!;
+      const session = socket.deserializeAttachment() as SocketSession;
+      const now = Date.now();
+      session.lastSeenAt = now - 29_000;
+      socket.serializeAttachment(session);
+      durable.room.rounds[0]!.endsAt = now + 1_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+      try {
+        await durable.webSocketMessage(socket, JSON.stringify({ type: "client.heartbeat" }));
+        clock.mockReturnValue(now + 1_001);
+        await durable.alarm();
+      } finally {
+        clock.mockRestore();
+      }
+    });
+    await host.channel.waitFor("heartbeat.ack");
+    const result = await read(game);
+    expect(result.rounds[0]!.resolution?.reason).toBe("timer");
+    expect(result.players[0]).toMatchObject({ isHost: true, connected: true });
+    expect(result.hostDisconnectedAt).toBeUndefined();
   });
 
   it("expires silent presence, ends hard-expired rooms and closes every socket", async () => {
