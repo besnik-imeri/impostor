@@ -85,13 +85,17 @@ Server events:
 - `private.snapshot`
 - `phase.changed`
 - `player.joined`
-- `player.left`
+- `heartbeat.ack`
 - `round.resolved`
 - `game.finished`
 - `command.rejected`
 - `command.accepted`
 - `session.ended`
 - `room.notice`
+
+The shared event type reserves `player.left`. On departure or removal, peers
+receive an updated `room.snapshot` and the departing socket receives
+`session.ended`. Heartbeats receive `heartbeat.ack` with the server time.
 
 Version 2 sockets identify their protocol using `?v=2`. Non-heartbeat commands
 carry a request ID; suspicion and accusation also carry the unique current round
@@ -113,14 +117,18 @@ Heartbeat leases update liveness without fan-out of full room/private snapshots.
 
 ## Privacy Boundary
 
-The public snapshot never contains another player's role or private word. The private snapshot is sent per socket and only contains the current player's role and visible word.
+During a round, the public snapshot omits the secret word and impostor identity.
+Each socket receives a private snapshot with that player's role and visible word.
+The public round includes locked suspicions with both player IDs and the time of
+each choice. Every seated client receives the same list.
+Resolution reveals the word and impostor to the room.
 
 ## Persistence
 
 Room state is stored as JSON in Durable Object SQLite storage. The current design keeps persistence intentionally short-lived:
 
 - Active game recovery during room lifetime.
-- 24-hour idle cleanup.
+- Idle cleanup with a hard limit of 24 hours from room creation.
 - No long-term player history.
 
 ## Scaling Path
