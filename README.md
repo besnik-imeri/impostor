@@ -111,7 +111,7 @@ pnpm test:e2e
 The release browser matrix uses Chromium, Firefox, and WebKit. Install its browsers with
 `corepack pnpm --filter @impostor/web exec playwright install chromium firefox webkit`.
 To reuse installed Google Chrome for the Chromium projects, set `PLAYWRIGHT_CHANNEL=chrome`
-for that command. Browser and load suites are opt-in release qualification, separate from CI.
+when running `pnpm test:e2e`. Firefox and WebKit still need their own browser installs. Browser and load suites are opt-in release qualification, separate from CI.
 
 `pnpm deps:audit` fails on high- or critical-severity advisories. See the
 [dependency maintenance guide](docs/dependency-maintenance.md) for the complete dependency

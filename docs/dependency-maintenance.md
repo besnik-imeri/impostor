@@ -1,8 +1,9 @@
 # Dependency Maintenance
 
-This baseline was reviewed on 2026-10-19 for the playable public-release milestone. The committed
-`pnpm-lock.yaml` is authoritative for exact versions. Dependency qualification is separate from
-hosted gameplay, physical-device acceptance, and deployment approval.
+The October 19 review below is historical. Check `pnpm-lock.yaml` for exact
+versions and `pnpm-workspace.yaml` for the targeted overrides of Zod, Undici,
+ws and minimatch. The December 12 launch source uses checkout and setup-node
+v6 in its single CI job. Recheck advisories before qualifying a new release.
 
 ## Runtime and toolchain
 
@@ -15,8 +16,8 @@ hosted gameplay, physical-device acceptance, and deployment approval.
 | Wrangler              | 4.151.1                           | Compatible v4 update, shared by web and Worker tooling.               |
 | Workers runtime tests | `@cloudflare/vitest-plugin` 1.4.4 | Official Workers-runtime integration; peer range includes Vitest 4.1. |
 
-Node 24.22.0 is the maintained Node 24 release recorded in the
-[official release index](https://nodejs.org/dist/index.json). The dependency reinstall and native
+The repository pins Node 24.22.0. Check the [official release index](https://nodejs.org/dist/index.json)
+for newer patches on the supported line. The dependency reinstall and native
 postinstall checks on this Windows host used the existing Node 24.19.0 installation, which remains
 supported; no global runtime or package-manager installation was changed.
 
@@ -39,17 +40,17 @@ The refreshed tree contains **zero advisories at every severity** as of 2026-10-
 | `source-map-js`         | 1.2.1             | 1.2.2                 |
 | `vitest` and its mocker | 4.1.10            | 4.1.12                |
 
-The security patches resolve through the owning packages' compatible dependency ranges; no
-package-manager overrides or audit exclusions are used. The full audit is stronger than CI's
-high/critical gate. Installed Workers types resolve to `5.20261018.1`.
+The October review used compatible dependency ranges without overrides or audit
+exclusions. The full audit includes severities below the CI high/critical gate.
+Installed Workers types resolve to `5.20261018.1`.
 
 The web app now includes self-hosted `@fontsource/inter` and `@fontsource/rajdhani` 5.3.0 for the
 game UI. Existing Press Start 2P and Space Mono assets remain available for the landing surface.
-The root `ws` 8.22.0 development dependency supports the opt-in capacity-qualification runner.
+The root `ws` development dependency supports the opt-in capacity-qualification runner.
 
 ## Dependabot review
 
-The three open dependency pull requests were inspected read-only; none was merged or changed.
+These pull request findings and proposals date from the October review.
 
 | Pull request                                                                    | Finding                                                                        | Result in this baseline                                                                                                               |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
