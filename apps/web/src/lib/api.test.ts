@@ -36,6 +36,16 @@ describe("api client", () => {
       expect.objectContaining({ method: "GET", credentials: "include", cache: "no-store" })
     );
   });
+  it.each([
+    { payload: null, message: "Request failed. Try again." },
+    { payload: { message: {}, error: "Gone", code: 123 }, message: "Gone" }
+  ])("keeps a malformed 410 response terminal ($message)", async ({ payload, message }) => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(payload), { status: 410 }));
+    const failure = resumeRoom("ABC123");
+    await expect(failure).rejects.toBeInstanceOf(RoomRequestError);
+    await expect(failure).rejects.toMatchObject({ status: 410, message, code: undefined });
+  });
+
   it("preserves status and terminal error code for session recovery", async () => {
     vi.stubGlobal(
       "fetch",

@@ -60,11 +60,12 @@ async function requestJson<T>(path: string, body?: unknown): Promise<T> {
     );
   }
   if (!response.ok) {
-    const error = payload as { code?: string; message?: string; error?: string };
+    const error = payload as { code?: unknown; message?: unknown; error?: unknown } | null;
+    const message = [error?.message, error?.error].find((value) => typeof value === "string");
     throw new RoomRequestError(
-      error.message ?? error.error ?? "Request failed. Try again.",
+      message ?? "Request failed. Try again.",
       response.status,
-      error.code
+      typeof error?.code === "string" ? error.code : undefined
     );
   }
   return payload as T;
