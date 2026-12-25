@@ -23,6 +23,8 @@ export default defineConfig({
     },
     {
       name: "Web",
+      // Exercise the same build label as a packaged release.
+      env: { VITE_RELEASE_ID: "0123456789-abcdef012345" },
       command: "corepack pnpm --dir ../.. --filter @impostor/web dev",
       url: "http://127.0.0.1:3400",
       reuseExistingServer,

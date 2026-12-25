@@ -1286,6 +1286,7 @@
 }
 .app-footer > small {
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 .privacy-page {
   width: min(720px, calc(100% - 32px));

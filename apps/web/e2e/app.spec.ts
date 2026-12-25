@@ -107,6 +107,21 @@ test("responsive setup, help and privacy remain accessible", async ({ page }) =>
   );
 });
 
+test("the release footer reflows at 320px with doubled text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/play");
+  const footer = page.locator(".app-footer");
+  await expect(footer).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = "32px";
+    await document.fonts.ready;
+  });
+  expect(await footer.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true
+  );
+});
+
 test("nickname guidance explains disabled setup and navigation keeps touch-sized targets", async ({
   page
 }) => {
