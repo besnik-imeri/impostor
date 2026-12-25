@@ -239,6 +239,26 @@ describe("room state", () => {
     );
   });
 
+  it.each([-1, 0, 1])("orders expiry and departure at a %i ms offset", (offset) => {
+    let state = startNextRound(readyLobby(), "host", now, createSeededRng(7));
+    const round = state.rounds[0]!;
+    const peers = state.players.filter(
+      (player) => !player.isHost && player.id !== round.impostorId
+    );
+    const voter = peers[0]!.id;
+    const departing = peers[1]!.id;
+    state = createSuspicion(state, voter, round.impostorId, now + 1);
+    const at = round.endsAt + offset;
+    for (const lobby of [
+      leavePlayer(state, departing, at),
+      kickPlayer(state, "host", departing, at)
+    ]) {
+      expect(lobby.phase).toBe("lobby");
+      expect(lobby.players.find((p) => p.id === voter)?.score).toBe(offset < 0 ? 0 : 1);
+      expect(lobby.players.find((p) => p.id === round.impostorId)?.score).toBe(offset < 0 ? 0 : 2);
+    }
+  });
+
   it("elects the oldest connected player with an id tie-break when the host leaves", () => {
     const state = leavePlayer(readyLobby(), "host", now + 1);
     expect(state.players.find((candidate) => candidate.isHost)?.id).toBe("p2");

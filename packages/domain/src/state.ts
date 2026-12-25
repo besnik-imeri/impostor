@@ -194,7 +194,9 @@ export function kickPlayer(
 export function leavePlayer(state: RoomState, playerId: string, now: number): RoomState {
   const departing = assertPlayerExists(state, playerId);
   assertRule(state.phase !== "cancelled", "ROOM_ENDED", "This room has ended.");
-  const lobby = state.phase === "lobby" ? state : returnToLobby(state, now);
+  const round = state.phase === "round" ? requireCurrentRound(state) : undefined;
+  const settled = round && now >= round.endsAt ? resolveTimerExpiry(state, round.endsAt) : state;
+  const lobby = settled.phase === "lobby" ? settled : returnToLobby(settled, now);
   let next = touch(
     { ...lobby, players: lobby.players.filter((player) => player.id !== playerId) },
     now
