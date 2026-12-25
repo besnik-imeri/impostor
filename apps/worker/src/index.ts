@@ -302,14 +302,6 @@ export class RoomDurableObject {
       if (!session || session.ended) return;
       session.ended = true;
       socket.serializeAttachment(session);
-      const room = this.loadRoom();
-      const host = room?.players.find((player) => player.isHost);
-      if (
-        room &&
-        host?.id === session.playerId &&
-        !this.activeSockets().some(([, attachment]) => attachment.playerId === host.id)
-      )
-        room.hostDisconnectedAt ??= Date.now();
       await this.advanceTime(Date.now());
       await this.scheduleAlarm();
     });
@@ -525,7 +517,7 @@ export class RoomDurableObject {
       ...room,
       players: room.players.map((player) => {
         const online = connected.has(player.id);
-        if (player.connected === online) return player;
+        if (player.connected === online && (online || !player.ready)) return player;
         changed = true;
         return { ...player, connected: online, ready: online ? player.ready : false };
       })
@@ -575,33 +567,19 @@ export class RoomDurableObject {
     let changed = this.room.schemaVersion !== 2 || this.room.commandReceipts === undefined;
     this.room.schemaVersion = 2;
     this.room.commandReceipts ??= [];
-    // Attachments survive hibernation; reconstruct presence and coalesced liveness from them.
+    // Restore coalesced activity before checking idle expiry. Leave persisted presence
+    // intact so advanceTime can detect and broadcast disconnects on wake.
     const active = this.activeSockets();
-    const ids = new Set(active.map(([, session]) => session.playerId));
     this.room.lastActiveAt = Math.max(
       this.room.lastActiveAt,
       ...active.map(([, session]) => session.lastSeenAt ?? 0)
     );
     this.room.players = this.room.players.map((player) => {
-      const connected = ids.has(player.id);
       const avatar = resolveArcadeAvatar(player.avatar) ?? player.avatar;
-      if (
-        avatar !== player.avatar ||
-        player.connected !== connected ||
-        (!connected && player.ready)
-      )
-        changed = true;
-      return { ...player, avatar, connected, ready: connected ? player.ready : false };
+      if (avatar === player.avatar) return player;
+      changed = true;
+      return { ...player, avatar };
     });
-    const host = this.room.players.find((player) => player.isHost);
-    if (host && !host.connected && this.room.hostDisconnectedAt === undefined) {
-      this.room.hostDisconnectedAt = Date.now();
-      changed = true;
-    }
-    if (host?.connected && this.room.hostDisconnectedAt !== undefined) {
-      delete this.room.hostDisconnectedAt;
-      changed = true;
-    }
     if (changed) this.saveRoom();
     return this.room;
   }

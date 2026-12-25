@@ -484,6 +484,24 @@ describe("room lifecycle in the real Workers runtime", () => {
     expect(expired.status).toBe(404);
   });
 
+  it("notifies peers when the host disconnects during hibernation", async () => {
+    const game = await party();
+    const host = game.seats[0]!.channel;
+    const peer = game.seats[1]!.channel;
+    await host.send({ type: "player.ready.set", payload: { ready: true } });
+    await peer.waitFor("room.snapshot", (event) => event.payload.players[0]!.ready);
+    await evictDurableObject(game.stub);
+    host.socket.close(1000, "Disconnect");
+
+    const snapshot = await peer.waitFor(
+      "room.snapshot",
+      (event) => !event.payload.players[0]!.connected
+    );
+    expect(snapshot.payload.players[0]).toMatchObject({ isHost: true, ready: false });
+    expect(snapshot.payload.hostTransferAt).toBeDefined();
+    expect((await read(game)).players[0]!.connected).toBe(false);
+  });
+
   it("restores legacy JSON and accepted sockets after Durable Object eviction", async () => {
     const game = await party();
     await start(game);
