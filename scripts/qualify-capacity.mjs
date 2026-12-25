@@ -33,6 +33,7 @@ const propagationCategories = {
   accusation: []
 };
 const failures = [];
+const unexpectedCloses = [];
 const rooms = [];
 let completedRounds = 0;
 let stopping = false;
@@ -94,7 +95,10 @@ class Player {
         handshakeTimeout: 10000
       }
     );
+    let lastMessage;
+    let lastHeartbeatAck;
     this.socket.on("message", (raw) => {
+      lastMessage = performance.now();
       let event;
       try {
         event = JSON.parse(raw.toString());
@@ -105,6 +109,7 @@ class Player {
       if (event.type === "room.snapshot" || event.type === "game.finished")
         this.room = event.payload;
       if (event.type === "private.snapshot") this.private = event.payload;
+      if (event.type === "heartbeat.ack") lastHeartbeatAck = lastMessage;
       if (event.type === "command.accepted") this.accepted.add(event.requestId);
       if (event.type === "command.rejected" && !stopping)
         failures.push(`Command rejected: ${event.payload.code}`);
@@ -114,8 +119,22 @@ class Player {
     this.socket.on("error", () => {
       if (!stopping) failures.push("Unexpected socket error");
     });
-    this.socket.on("close", () => {
-      if (!stopping) failures.push("Unexpected socket close");
+    this.socket.on("close", (code) => {
+      if (stopping) return;
+      failures.push("Unexpected socket close");
+      // Keep diagnostic timings, never peer-supplied reasons or session data.
+      if (unexpectedCloses.length < 8) {
+        const now = performance.now();
+        const age = (time) => (time === undefined ? null : Math.round(now - time));
+        unexpectedCloses.push({
+          at: new Date().toISOString(),
+          code,
+          inRound: this.room.phase === "round",
+          steadyMs: age(steadyStarted),
+          sinceMessageMs: age(lastMessage),
+          sinceHeartbeatAckMs: age(lastHeartbeatAck)
+        });
+      }
     });
     this.heartbeat = setInterval(() => {
       if (this.socket.readyState === WebSocket.OPEN)
@@ -444,6 +463,7 @@ const receipt = {
   propagationMeasurement:
     "Client command send until every peer receives its required public/private state; timer expiry and reset are not latency samples.",
   propagationByCategory,
+  unexpectedCloses,
   failures: [...new Set(failures)]
 };
 await mkdir(resolve(output, ".."), { recursive: true });
