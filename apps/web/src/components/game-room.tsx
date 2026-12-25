@@ -225,7 +225,7 @@ export function RoomView({
             {confirm === "end"
               ? "Everyone will leave this room. The room and its scores will close."
               : confirm === "leave"
-                ? `You will give up your seat.${me.isHost ? " Another connected player becomes host." : ""}${room.phase === "round" ? " The current round will be cancelled without points." : ""}`
+                ? `You will give up your seat.${me.isHost ? " A connected player takes over as host. If nobody else is connected, the room ends." : ""}${room.phase === "round" ? " The current round will be cancelled without points." : ""}`
                 : `${confirm.nickname} will lose their seat.${room.phase === "round" ? " The current round will be cancelled without points; completed scores are kept." : ""}`}
           </p>
           <div className="dialog-actions">

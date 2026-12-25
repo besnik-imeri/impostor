@@ -372,7 +372,7 @@ function PlayApp({
           <p>
             {leavingForInvite
               ? "Waiting for your current room to confirm your departure. Your new invite is kept below."
-              : "Stay in your current room, or give up that seat before joining your friends. Leaving an active round cancels it without points."}
+              : "Stay in your current room, or give up that seat before joining your friends. Leaving an active round cancels it without points. If you host and nobody else is connected, the room ends."}
           </p>
           <div className="dialog-actions">
             <Button
