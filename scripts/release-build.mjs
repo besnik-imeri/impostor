@@ -39,15 +39,11 @@ const digest = sourceDigest();
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const release = `${commit.slice(0, 10)}-${digest.slice(0, 12)}`;
 const metadata = { release, sourceCommit: commit, builtAt: new Date().toISOString() };
-const built = spawnSync(
-  process.platform === "win32" ? "corepack.cmd" : "corepack",
-  ["pnpm", "build"],
-  {
-    stdio: "inherit",
-    env: { ...process.env, VITE_RELEASE_ID: release },
-    shell: process.platform === "win32"
-  }
-);
+const options = { stdio: "inherit", env: { ...process.env, VITE_RELEASE_ID: release } };
+const built =
+  process.platform === "win32"
+    ? spawnSync("corepack.cmd pnpm build", { ...options, shell: true })
+    : spawnSync("corepack", ["pnpm", "build"], options);
 if (built.status !== 0) process.exit(built.status ?? 1);
 if (sourceDigest() !== digest)
   throw new Error(
