@@ -163,6 +163,38 @@ afterEach(async () => {
 });
 
 describe("room lifecycle in the real Workers runtime", () => {
+  it("updates the existing SQLite row in place and resumes the saved state after eviction", async () => {
+    const game = await party(1);
+    const host = game.seats[0]!;
+    // A replacement allocates a new rowid. Reset the timestamp to avoid relying on clock resolution.
+    const original = await runInDurableObject(game.stub, (_instance, state) =>
+      state.storage.sql
+        .exec<{ rowid: number }>(
+          "UPDATE room_state SET updated_at = 0 WHERE id = ? RETURNING rowid",
+          "room"
+        )
+        .one()
+    );
+    await host.channel.send({ type: "player.ready.set", payload: { ready: true } });
+    const saved = await runInDurableObject(game.stub, (_instance, state) =>
+      state.storage.sql
+        .exec<{ rowid: number; updated_at: number }>(
+          "SELECT rowid, updated_at FROM room_state WHERE id = ?",
+          "room"
+        )
+        .one()
+    );
+    expect(saved.rowid).toBe(original.rowid);
+    expect(saved.updated_at).toBeGreaterThan(0);
+
+    await evictDurableObject(game.stub);
+    const response = await SELF.fetch(`${origin}/api/rooms/${game.code}/session`, {
+      headers: headers(host.cookie)
+    });
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as RoomSessionResponse).room.players[0]!.ready).toBe(true);
+  });
+
   it("persists simultaneous readiness, isolates roles and completes both modes", async () => {
     for (const mode of ["accusation", "suspicion"] as const) {
       const game = await party(3, { mode, roundCount: 1 });

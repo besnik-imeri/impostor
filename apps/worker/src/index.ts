@@ -605,7 +605,8 @@ export class RoomDurableObject {
   private saveRoom(): void {
     if (!this.room) return;
     this.ctx.storage.sql.exec(
-      "INSERT OR REPLACE INTO room_state (id, state, updated_at) VALUES (?, ?, ?)",
+      `INSERT INTO room_state (id, state, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`,
       STORAGE_KEY,
       JSON.stringify(this.room),
       Date.now()
