@@ -202,8 +202,14 @@ It ramps rooms to respect normal public ingress limits and never bypasses them.
 ```powershell
 $env:NODE_USE_SYSTEM_CA = '1'
 node scripts/qualify-capacity.mjs --origin=https://impostor.localhost --rooms=2 --players=3 --duration=30 --ramp-ms=6500 --output=output/qualification/local-smoke.json
-node scripts/qualify-capacity.mjs --origin=https://staging.impostorgame.com --rooms=20 --players=12 --duration=1800 --output=output/qualification/staging-capacity.json
+node scripts/qualify-capacity.mjs --origin=https://impostor.localhost --rooms=20 --players=12 --duration=1800 --output=output/qualification/local-capacity.json
 ```
+
+For staging, follow the [room readiness and shared budget checks](../runbooks/deployment.md#readiness-and-shared-sql-writes).
+Provide account-wide writes observed within 15 minutes on the same UTC day.
+The runner protects a 10,000-write reserve. The full profile exceeds the current
+Workers Free forecast budget, so qualification on that plan remains on hold.
+Historical results below predate these safeguards.
 
 A local or shortened run can prove the harness works, but cannot satisfy the
 staging capacity gate. `passed` and `fullQualification` must both be true on the

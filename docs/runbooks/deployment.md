@@ -126,19 +126,68 @@ the release ledger. The capacity receipt must have both `passed` and
 `fullQualification` true and match the deployed release identity. Historical local
 or shortened receipts do not satisfy this gate.
 
+### Readiness and shared SQL writes
+
+Run `corepack pnpm qualify:readiness --origin=https://staging.impostorgame.com`
+and check the reported release against the frozen build. Omit the origin for
+local Caddy. The probe checks health, matches the staging Pages release and then
+requests `/api/rooms/000000/session` without cookies. It accepts only HTTP 403
+with `TOKEN_REQUIRED`. The ID is valid but never generated. This exercises the
+room path without creating a game, although it can initialize SQLite. A warm
+object cannot prove a new object will start. Follow with a budgeted create/end
+smoke test. The capacity runner checks readiness before the first create and
+again after cleanup. Preserve the failure receipt and stop on any mismatch.
+
+[Workers Free](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+shares 100,000 SQL writes per UTC day across all Durable Object namespaces.
+Exhaustion can prevent new objects from starting, including in production.
+Confirm the plan and all account limits before hosted testing. Run one load at
+a time. Supply the total writes since midnight UTC across the account, including
+any recent activity missing from delayed charts. Use the actual observation time
+in UTC. If usage is unknown, stay local. Refresh both inputs before each attempt.
+
+```powershell
+$writes = Read-Host 'Account SQL writes used today including outstanding activity'
+$asOf = Read-Host 'Observed UTC time (YYYY-MM-DDTHH:mm:ssZ)'
+node scripts/qualify-capacity.mjs --origin=https://staging.impostorgame.com --rooms=2 --players=3 --duration=30 --ramp-ms=6500 --writes-used=$writes --usage-as-of=$asOf --output=output/qualification/staging-smoke.json
+```
+
+The runner rejects missing, future, prior-day or over-15-minute-old observations
+before any staging request. It reserves 10,000 writes for other activity and
+estimates setup, room saves, alarm scheduling, heartbeats, ramp and cleanup.
+The freshness window and reserve are project safeguards. The estimate is a
+planning allowance, not a live meter. The full 20 × 12 × 1,800 s profile projects
+137,764 writes with the default ramp, so it is blocked even with zero usage on
+Free. Run that profile locally. Keep hosted qualification open until measured
+savings or a verified change in available capacity warrants revising the guard.
+
+### Browser diagnostics
+
+Run against local Caddy with the cached project browsers. The release matrix
+uses a single worker, a 70-second case limit and zero retries.
+
+```powershell
+$env:IMPOSTOR_STRICT_HELP = '1'
+corepack pnpm --filter @impostor/web exec playwright test app.spec.ts help-keyboard.spec.ts --workers=1 --timeout=70000 --retries=0 --trace=off --reporter=html
+```
+
+Inspect the `room-reload` attachment for document, session and socket timings.
+Keep only the sanitized attachment when sharing diagnostics. The full report
+can contain room or player information. The `help-keyboard` attachment records
+modal state, document focus, traversal and return to the opener. The strict
+test separately requires both links to be reached in order. A containment
+pass alone does not close the keyboard gate. Confirm on native Safari too.
+
 ### Qualification networking and ingress
 
 The first staging deployment on 2026-10-19 had active Pages domain/SSL and valid
 public DNS while the LAN resolver still cached NXDOMAIN. Verify public DNS and
 the hostname's TLS certificate before diagnosing the application. The optional
 qualification-only preload at `output/qualification/staging-dns.mjs` resolves only
-`staging.impostorgame.com` through public resolvers inside that Node.js process:
-
-```powershell
-node --import ./output/qualification/staging-dns.mjs scripts/qualify-capacity.mjs --origin=https://staging.impostorgame.com --rooms=20 --players=12 --duration=1800 --ramp-ms=6500 --output=output/qualification/staging-capacity.json
-```
-
-Use normal resolution once the cache has recovered. The preload retains the
+`staging.impostorgame.com` through public resolvers inside that Node.js process.
+If the optional file is present and needed, insert
+`--import ./output/qualification/staging-dns.mjs` after `node` in the smoke
+command above. Use normal resolution once the cache has recovered. The preload retains the
 hostname, SNI, and certificate validation; it changes no system DNS, hosts files,
 deployment configuration, or rate limits. The disposable staging browser adapter
 under `output/qualification/staging-e2e/` similarly permits an explicitly verified

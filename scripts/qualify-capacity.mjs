@@ -3,22 +3,24 @@ import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { randomUUID } from "node:crypto";
 import WebSocket from "ws";
+import { parseArgs } from "node:util";
+import { checkReadiness, qualificationOrigin, stagingOrigin } from "./qualify-readiness.mjs";
+import { stagingBudget } from "./staging-budget.mjs";
 import { AVATARS, PLAYER_COLORS, scoreRound } from "../packages/domain/dist/index.js";
 
-const args = Object.fromEntries(
-  process.argv.slice(2).map((arg) => {
-    const index = arg.indexOf("=");
-    return [arg.slice(2, index < 0 ? undefined : index), index < 0 ? "true" : arg.slice(index + 1)];
-  })
-);
-const origin = new URL(args.origin ?? "https://impostor.localhost").origin;
-const target = new URL(origin);
-if (
-  !["impostor.localhost", "staging.impostorgame.com"].includes(target.hostname) ||
-  target.protocol !== "https:"
-) {
-  throw new Error("Qualification is restricted to the named local or staging environment.");
-}
+const { values: args } = parseArgs({
+  options: {
+    origin: { type: "string" },
+    rooms: { type: "string" },
+    players: { type: "string" },
+    duration: { type: "string" },
+    "ramp-ms": { type: "string" },
+    output: { type: "string" },
+    "writes-used": { type: "string" },
+    "usage-as-of": { type: "string" }
+  }
+});
+const origin = qualificationOrigin(args.origin);
 const roomCount = integer("rooms", 20, 1, 20);
 const playerCount = integer("players", 12, 3, 12);
 const durationSeconds = integer("duration", 1800, 30, 3600);
@@ -39,7 +41,9 @@ let completedRounds = 0;
 let stopping = false;
 let steadyStarted;
 let steadyElapsedSeconds = 0;
-let health = {};
+let readiness;
+let postflight;
+let budget;
 const startedAt = new Date().toISOString();
 
 function integer(key, fallback, min, max) {
@@ -353,25 +357,21 @@ function percentile(values, quantile) {
 }
 
 try {
-  const response = await fetch(`${origin}/api/health`, {
-    redirect: "error",
-    signal: AbortSignal.timeout(15000)
-  });
-  health = await response.json();
-  if (!response.ok || health.status !== "ok") throw new Error("Health preflight failed.");
-  if (target.hostname === "staging.impostorgame.com") {
-    const webResponse = await fetch(`${origin}/release.json`, {
-      redirect: "error",
-      signal: AbortSignal.timeout(15000)
+  if (origin === stagingOrigin) {
+    budget = stagingBudget({
+      used: args["writes-used"],
+      asOf: args["usage-as-of"],
+      rooms: roomCount,
+      players: playerCount,
+      seconds: durationSeconds,
+      rampMs
     });
-    const webRelease = await webResponse.json();
-    if (
-      !webResponse.ok ||
-      !webRelease.release ||
-      webRelease.release !== (health.release ?? health.releaseId)
-    )
-      throw new Error("Staging web/Worker release identities do not match.");
+    if (!budget.allowed) throw new Error(budget.reason);
+    if (roomCount > 1 && rampMs < 6500)
+      throw new Error("Staging requires --ramp-ms of at least 6500.");
   }
+  readiness = await checkReadiness(origin);
+  if (!readiness.passed) throw new Error(`Readiness preflight failed at ${readiness.stage}.`);
   for (let index = 0; index < roomCount; index++) {
     if (index) await pause(rampMs);
     await createGroup(index);
@@ -417,6 +417,12 @@ try {
   await Promise.all(rooms.flatMap((group) => group.players.map((player) => player.close())));
 }
 
+if (readiness?.passed && rooms.length) {
+  postflight = await checkReadiness(origin);
+  if (!postflight.passed || postflight.release !== readiness.release)
+    failures.push("Room readiness or release identity failed after cleanup.");
+}
+
 const p95Request = percentile(requestLatencies, 0.95);
 const p95Propagation = percentile(propagationLatencies, 0.95);
 const propagationByCategory = Object.fromEntries(
@@ -432,7 +438,7 @@ const fullQualification =
   actualPlayers === 240 &&
   durationSeconds >= 1800 &&
   steadyElapsedSeconds >= 1800 &&
-  target.hostname === "staging.impostorgame.com";
+  origin === stagingOrigin;
 const passed =
   failures.length === 0 &&
   completedRounds > 0 &&
@@ -447,7 +453,10 @@ const receipt = {
   startedAt,
   finishedAt: new Date().toISOString(),
   origin,
-  release: health.release ?? health.releaseId ?? "unknown",
+  release: readiness?.release ?? "unknown",
+  budget,
+  readiness,
+  postflight,
   fullQualification,
   passed,
   rooms: rooms.length,
