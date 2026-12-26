@@ -1,7 +1,8 @@
 export interface RoomTokenPayload {
   roomCode: string;
   playerId: string;
-  isHost: boolean;
+  /** Legacy metadata; host authority always comes from current room membership. */
+  isHost?: boolean;
   iat: number;
   exp: number;
 }
@@ -19,6 +20,9 @@ export async function verifyRoomToken(
   secret: string,
   now = Date.now()
 ): Promise<RoomTokenPayload> {
+  if (typeof token !== "string" || token.length > 2048 || token.split(".").length !== 2) {
+    throw new Error("Malformed token.");
+  }
   const [body, signature] = token.split(".");
 
   if (!body || !signature) {
@@ -31,7 +35,25 @@ export async function verifyRoomToken(
     throw new Error("Invalid token signature.");
   }
 
-  const payload = JSON.parse(base64UrlDecode(body)) as RoomTokenPayload;
+  const payload = JSON.parse(base64UrlDecode(body)) as RoomTokenPayload | null;
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    typeof payload.roomCode !== "string" ||
+    !/^[A-Z0-9]{6}$/u.test(payload.roomCode) ||
+    typeof payload.playerId !== "string" ||
+    !/^player_[A-Za-z0-9_-]{1,80}$/u.test(payload.playerId) ||
+    typeof payload.iat !== "number" ||
+    !Number.isFinite(payload.iat) ||
+    typeof payload.exp !== "number" ||
+    !Number.isFinite(payload.exp) ||
+    payload.iat > now + 30_000 ||
+    payload.exp <= payload.iat ||
+    payload.exp - payload.iat > 86_400_000 ||
+    (payload.isHost !== undefined && typeof payload.isHost !== "boolean")
+  ) {
+    throw new Error("Malformed token payload.");
+  }
 
   if (payload.exp <= now) {
     throw new Error("Expired token.");

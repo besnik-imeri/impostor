@@ -1,9 +1,9 @@
-import type {
-  AvatarId,
-  PlayerColor,
-  PrivatePlayerSnapshot,
-  PublicRoomSnapshot,
-  RoomConfig
+import type { CreateRoomInput, JoinRoomInput } from "@impostor/domain";
+export type {
+  ClientCommand,
+  ServerEvent,
+  SessionEndReason,
+  RoomSessionResponse
 } from "@impostor/domain";
 
 export interface Env {
@@ -12,115 +12,27 @@ export interface Env {
   ALLOWED_ORIGIN?: string;
   ALLOWED_ORIGINS?: string;
   ROOM_IDLE_TTL_SECONDS?: string;
+  CREATE_LIMITER?: RateLimit;
+  REQUEST_LIMITER?: RateLimit;
+  APP_ENV?: "local" | "staging" | "production";
+  RELEASE_ID?: string;
 }
-
-export interface CreateRoomRequest {
-  host: {
-    nickname: string;
-    avatar: AvatarId;
-    color: PlayerColor;
-  };
-  config: Partial<RoomConfig>;
-}
-
-export interface JoinRoomRequest {
-  nickname: string;
-  avatar: AvatarId;
-  color: PlayerColor;
-}
-
-export interface CreateRoomDurableRequest extends CreateRoomRequest {
+export type CreateRoomRequest = CreateRoomInput;
+export type JoinRoomRequest = JoinRoomInput;
+export interface CreateRoomDurableRequest extends CreateRoomInput {
   code: string;
   hostPlayerId: string;
 }
-
-export interface JoinRoomDurableRequest extends JoinRoomRequest {
+export interface JoinRoomDurableRequest extends JoinRoomInput {
   playerId: string;
 }
-
-export type ClientCommand =
-  | {
-      type: "player.ready.set";
-      requestId?: string;
-      payload: { ready: boolean };
-    }
-  | {
-      type: "host.game.start";
-      requestId?: string;
-      payload?: Record<string, never>;
-    }
-  | {
-      type: "host.game.reset";
-      requestId?: string;
-      payload?: Record<string, never>;
-    }
-  | {
-      type: "host.room.config.update";
-      requestId?: string;
-      payload: { config: Partial<RoomConfig> };
-    }
-  | {
-      type: "player.suspect.create";
-      requestId?: string;
-      payload: { targetPlayerId: string };
-    }
-  | {
-      type: "player.accuse.create";
-      requestId?: string;
-      payload: { accusedPlayerId: string };
-    }
-  | {
-      type: "host.player.kick";
-      requestId?: string;
-      payload: { targetPlayerId: string };
-    }
-  | {
-      type: "host.room.cancel";
-      requestId?: string;
-      payload?: Record<string, never>;
-    }
-  | {
-      type: "client.heartbeat";
-      requestId?: string;
-      payload?: Record<string, never>;
-    };
-
-export type ServerEvent =
-  | {
-      type: "room.snapshot";
-      payload: PublicRoomSnapshot;
-    }
-  | {
-      type: "private.snapshot";
-      payload: PrivatePlayerSnapshot;
-    }
-  | {
-      type: "phase.changed";
-      payload: { phase: PublicRoomSnapshot["phase"] };
-    }
-  | {
-      type: "player.joined";
-      payload: { playerId: string };
-    }
-  | {
-      type: "player.left";
-      payload: { playerId: string };
-    }
-  | {
-      type: "round.resolved";
-      payload: NonNullable<NonNullable<PublicRoomSnapshot["currentRound"]>["resolution"]>;
-    }
-  | {
-      type: "game.finished";
-      payload: PublicRoomSnapshot;
-    }
-  | {
-      type: "command.rejected";
-      requestId?: string;
-      payload: { code: string; message: string };
-    };
-
 export interface SocketSession {
   playerId: string;
-  isHost: boolean;
+  protocolVersion?: number;
+  expiresAt?: number;
+  lastSeenAt?: number;
+  isHost?: boolean;
+  ended?: boolean;
+  commandWindowAt?: number;
+  commandCount?: number;
 }
