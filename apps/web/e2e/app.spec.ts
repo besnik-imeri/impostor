@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { reloadRoom } from "./reload-diagnostics";
 
 const pageErrors = new WeakMap<Page, string[]>();
 test.beforeEach(({ page }) => {
@@ -246,8 +247,12 @@ test("suspicion requires confirmation and remains locked after a refresh", async
     await expect(
       player.page.getByText(`Suspicion locked: ${impostor.name}. Non-impostors can still accuse.`)
     ).toBeVisible();
-    await player.page.reload();
-    await expect(player.page.locator(".connection-badge")).toContainText("Live");
+    const publicGuess = [`${player.name} suspects ${impostor.name}`];
+    for (const seat of group.players)
+      await expect(seat.page.locator(".room-suspicions li")).toHaveText(publicGuess);
+    await reloadRoom(player.page);
+    for (const seat of group.players)
+      await expect(seat.page.locator(".room-suspicions li")).toHaveText(publicGuess);
     await expect(player.page.getByRole("button", { name: "Show my role" })).toBeEnabled();
     await player.page.getByRole("button", { name: "Suspect", exact: true }).click();
     await expect(
@@ -548,8 +553,7 @@ test("a same-browser invite resumes the existing cookie seat and replaces the pr
   const code = await hostRoom(page);
   // Reload so the old controller starts with a stored invite seat. A replacement
   // must remain terminal instead of silently probing its cookie and taking over.
-  await page.reload();
-  await expect(page.locator(".connection-badge")).toContainText("Live");
+  await reloadRoom(page);
   const replacement = await context.newPage();
   try {
     await replacement.goto(`https://impostor.localhost/play?room=${code}`);
