@@ -6,7 +6,7 @@ import type {
   RoundResolution,
   ScoreDelta,
   Suspicion
-} from "./types";
+} from "./types.js";
 
 interface ScoreRoundInput {
   mode: GameMode;

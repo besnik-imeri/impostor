@@ -1,8 +1,8 @@
-import { DEFAULT_ROOM_CONFIG, PLAYER_LIMITS, ROUND_LIMITS } from "./constants";
-import { GameRuleError, assertRule } from "./errors";
-import type { RandomSource } from "./random";
-import { randomItem } from "./random";
-import { applyScoreDeltas, scoreRound } from "./scoring";
+import { DEFAULT_ROOM_CONFIG, HOST_TRANSFER_MS, PLAYER_LIMITS, ROUND_LIMITS } from "./constants.js";
+import { GameRuleError, assertRule } from "./errors.js";
+import type { RandomSource } from "./random.js";
+import { randomItem } from "./random.js";
+import { applyScoreDeltas, scoreRound } from "./scoring.js";
 import type {
   Accusation,
   AvatarId,
@@ -14,8 +14,8 @@ import type {
   RoomState,
   RoundState,
   Suspicion
-} from "./types";
-import { WORD_CATEGORIES, getCategory } from "./words";
+} from "./types.js";
+import { WORD_CATEGORIES, getCategory } from "./words.js";
 
 export interface CreatePlayerInput {
   id: string;
@@ -97,6 +97,7 @@ export function createRoomState(
   const config = normalizeRoomConfig(configInput);
 
   return {
+    schemaVersion: 2,
     code,
     config,
     phase: "lobby",
@@ -143,7 +144,9 @@ export function setPlayerConnected(
     {
       ...state,
       players: state.players.map((player) =>
-        player.id === playerId ? { ...player, connected } : player
+        player.id === playerId
+          ? { ...player, connected, ready: connected ? player.ready : false }
+          : player
       )
     },
     now
@@ -178,24 +181,64 @@ export function kickPlayer(
 ): RoomState {
   assertHost(state, hostPlayerId);
   assertRule(
-    state.phase === "lobby",
-    "KICK_LOCKED",
-    "Players can only be removed before the game starts."
-  );
-  assertRule(
     hostPlayerId !== targetPlayerId,
     "CANNOT_KICK_HOST",
     "The host cannot remove themselves."
   );
   assertPlayerExists(state, targetPlayerId);
 
+  return leavePlayer(state, targetPlayerId, now);
+}
+
+/** Intentional departure cancels unfinished play without changing earned scores. */
+export function leavePlayer(state: RoomState, playerId: string, now: number): RoomState {
+  const departing = assertPlayerExists(state, playerId);
+  assertRule(state.phase !== "cancelled", "ROOM_ENDED", "This room has ended.");
+  const round = state.phase === "round" ? requireCurrentRound(state) : undefined;
+  const settled = round && now >= round.endsAt ? resolveTimerExpiry(state, round.endsAt) : state;
+  const lobby = settled.phase === "lobby" ? settled : returnToLobby(settled, now);
+  let next = touch(
+    { ...lobby, players: lobby.players.filter((player) => player.id !== playerId) },
+    now
+  );
+  if (departing.isHost) {
+    const successor = longestPresentConnected(next);
+    if (!successor) return touch({ ...next, phase: "cancelled" }, now);
+    next = assignHost(next, successor.id, now);
+  }
+  if (next.players.length === 0) return touch({ ...next, phase: "cancelled" }, now);
+  return next;
+}
+
+export function returnToLobby(state: RoomState, now: number): RoomState {
+  const { currentRoundId: _currentRoundId, ...rest } = state;
   return touch(
     {
-      ...state,
-      players: state.players.filter((player) => player.id !== targetPlayerId)
+      ...rest,
+      phase: "lobby",
+      rounds: [],
+      players: state.players.map((player) => ({ ...player, ready: false }))
     },
     now
   );
+}
+
+export function assignHost(state: RoomState, playerId: string, now: number): RoomState {
+  assertPlayerExists(state, playerId);
+  const { hostDisconnectedAt: _hostDisconnectedAt, ...rest } = state;
+  return touch(
+    {
+      ...rest,
+      players: state.players.map((player) => ({ ...player, isHost: player.id === playerId }))
+    },
+    now
+  );
+}
+
+export function longestPresentConnected(state: RoomState): PlayerProfile | undefined {
+  return state.players
+    .filter((player) => player.connected)
+    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))[0];
 }
 
 export function cancelRoom(state: RoomState, hostPlayerId: string, now: number): RoomState {
@@ -214,7 +257,7 @@ export function canStartGame(state: RoomState): boolean {
   return (
     state.phase === "lobby" &&
     state.players.length >= PLAYER_LIMITS.min &&
-    state.players.every((player) => player.ready)
+    state.players.every((player) => player.ready && player.connected)
   );
 }
 
@@ -263,17 +306,7 @@ export function restartGame(state: RoomState, hostPlayerId: string, now: number)
     "RESTART_LOCKED",
     "A new game can only be set up after a round ends."
   );
-  const { currentRoundId: _currentRoundId, ...stateWithoutCurrentRound } = state;
-
-  return touch(
-    {
-      ...stateWithoutCurrentRound,
-      phase: "lobby",
-      players: state.players.map((player) => ({ ...player, ready: false })),
-      rounds: []
-    },
-    now
-  );
+  return returnToLobby(state, now);
 }
 
 export function startNextRound(
@@ -296,6 +329,11 @@ export function startNextRound(
       "All players must be ready before the game starts."
     );
   }
+  assertRule(
+    state.players.length >= PLAYER_LIMITS.min && state.players.every((player) => player.connected),
+    "PLAYERS_OFFLINE",
+    "Every player must be connected before starting a round."
+  );
 
   const nextRoundNumber = state.rounds.length + 1;
   assertRule(
@@ -313,7 +351,7 @@ export function startNextRound(
   const startingSpeaker = randomItem(state.players, rng);
   const secretWord = randomItem(category.words, rng);
   const round: RoundState = {
-    id: `round-${nextRoundNumber}`,
+    id: `round-${crypto.randomUUID()}`,
     number: nextRoundNumber,
     categoryId: category.id,
     impostorId: impostor.id,
@@ -360,6 +398,7 @@ export function createSuspicion(
   );
 
   const round = requireCurrentRound(state);
+  assertRule(now < round.endsAt, "ROUND_EXPIRED", "The round timer has expired.");
   assertRule(!round.resolution, "ROUND_RESOLVED", "This round is already resolved.");
   assertRule(
     !round.suspicions.some((suspicion) => suspicion.suspectingPlayerId === suspectingPlayerId),
@@ -399,6 +438,7 @@ export function createAccusation(
   assertRule(accuserId !== accusedId, "CANNOT_ACCUSE_SELF", "You cannot accuse yourself.");
 
   const round = requireCurrentRound(state);
+  assertRule(now < round.endsAt, "ROUND_EXPIRED", "The round timer has expired.");
   assertRule(
     accuserId !== round.impostorId,
     "IMPOSTOR_CANNOT_ACCUSE",
@@ -478,7 +518,10 @@ export function buildPublicSnapshot(state: RoomState): PublicRoomSnapshot {
         }
       : {}),
     createdAt: state.createdAt,
-    updatedAt: state.updatedAt
+    updatedAt: state.updatedAt,
+    ...(state.hostDisconnectedAt !== undefined
+      ? { hostTransferAt: state.hostDisconnectedAt + HOST_TRANSFER_MS }
+      : {})
   };
 }
 
@@ -503,6 +546,7 @@ export function buildPrivateSnapshot(state: RoomState, playerId: string): Privat
   return {
     playerId,
     isHost: player.isHost,
+    roundId: currentRound.id,
     role,
     visibleWord: role === "impostor" && !roundResolved ? "IMPOSTOR" : currentRound.secretWord,
     ...(roundResolved
