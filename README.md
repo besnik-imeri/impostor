@@ -27,8 +27,8 @@ docs           Product, architecture, runbook, cost, and ADR docs
 
 ## Requirements
 
-- Node.js 24.22.0 LTS (the repository supports Node.js 24.19.0 or newer in the 24.x line)
-- pnpm 11.28.6 via Corepack
+- Node.js 24.24.0 LTS (the repository supports Node.js 24.19.0 or newer in the 24.x line)
+- pnpm 11.29.1 via Corepack
 - Cloudflare account for deployment
 
 ## Local Development

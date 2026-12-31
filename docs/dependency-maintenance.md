@@ -1,7 +1,7 @@
 # Dependency Maintenance
 
 Check `pnpm-lock.yaml` for exact versions and `pnpm-workspace.yaml` for the
-targeted overrides of Zod, Undici, ws and minimatch. Recheck advisories before
+targeted overrides of ws and minimatch. Recheck advisories before
 qualifying a new release.
 
 ## December 31, 2026 review
@@ -30,29 +30,39 @@ configuration enables Cloudflare's [inspector module stub](https://developers.cl
 The deployed Worker configuration stays unchanged. An empty web suite now fails, and
 the JSON reporter writes to `.vitest/json/output.json` in each package.
 
+### Follow-up workspace review
+
+Run `corepack pnpm deps:outdated` across the workspace, then check the supported
+majors separately. In particular, `corepack pnpm view @types/node@24 version`
+finds compatible updates that a comparison with the latest Node major can miss.
+
+The follow-up updates React and React DOM together, pairs Three.js 0.188 with
+its types and moves the four self-hosted fonts to [Fontsource 6](https://fontsource.org/docs/getting-started/migrate-v6).
+The app imports the font stylesheets and uses their local WOFF2 assets.
+Check the cabinet lighting and character previews when updating the renderer.
+
 ## Runtime and toolchain
 
-| Tool                  | Baseline                          | Policy                                                               |
-| --------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| Node.js               | 24.22.0 LTS                       | Pinned in `.node-version`; supported engines remain `>=24.19.0 <25`. |
-| pnpm                  | 11.28.6                           | Pinned by `packageManager`; invoke with Corepack.                    |
-| TypeScript            | 6.0.3                             | Retain the version supported by the current ESLint integration.      |
-| Vitest                | 5.1.2                             | Same compatible major throughout all four workspace packages.        |
-| Wrangler              | 4.151.1                           | Compatible v4 update, shared by web and Worker tooling.              |
-| Workers runtime tests | `@cloudflare/vitest-plugin` 1.4.4 | The plugin supports Vitest 5 in the Workers runtime.                 |
+| Tool                  | Baseline                           | Policy                                                            |
+| --------------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| Node.js               | 24.24.0 LTS                        | Pinned in `.node-version` with supported engines `>=24.19.0 <25`. |
+| pnpm                  | 11.29.1                            | Pinned by `packageManager` and invoked with Corepack.             |
+| TypeScript            | 6.0.3                              | Retain the version supported by the current ESLint integration.   |
+| Vitest                | 5.1.2                              | Same compatible major throughout all four workspace packages.     |
+| Wrangler              | 4.177.0                            | Shared by web and Worker tooling.                                 |
+| Workers runtime tests | `@cloudflare/vitest-plugin` 1.13.2 | The plugin supports Vitest 5 in the Workers runtime.              |
 
-The repository pins Node 24.22.0. Check the [official release index](https://nodejs.org/dist/index.json)
-for newer patches on the supported line. The dependency reinstall and native
-postinstall checks on this Windows host used the existing Node 24.19.0 installation, which remains
-supported; no global runtime or package-manager installation was changed.
+Check the [official release index](https://nodejs.org/dist/index.json) for updates
+on the supported Node line. Keep the setup instructions and deployment runbook
+in sync with both toolchain pins.
 
 Cloudflare's [current testing integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
-uses `@cloudflare/vitest-plugin`, rather than the older `vitest-pool-workers` package. The selected
-plugin 1.4.4 and Wrangler 4.151.1 both depend on Cloudflare's Miniflare `5.20261012.1-beta` runtime.
-That prerelease is an upstream pin of the stable official packages, not a separately chosen runtime
-upgrade. The plugin accepts Vitest `^4.1.0 || ^5.0.0`.
+uses `@cloudflare/vitest-plugin`. The plugin and Wrangler share stable Miniflare
+`5.20261217.1`. The Worker declares `@cloudflare/workers-types` 5.20261227.1
+directly. The updated dependency tree uses Undici 8 and Zod 4.6.6 or newer,
+so the earlier Undici 7 and Zod overrides were removed.
 
-## Security update and font additions
+## October 19, 2026 security update and font additions
 
 The initial audit found seven high, eight moderate, and three low development-tooling advisories.
 The refreshed tree contains **zero advisories at every severity** as of 2026-10-19.
@@ -90,10 +100,10 @@ do not require new workflow inputs. No workflow was dispatched for this dependen
 
 ## Intentional holds
 
-- Keep TypeScript 6.0.3 within the `typescript-eslint` 8.70.0 peer range of `>=4.8.4 <6.1.0`.
+- Keep TypeScript 6.0.3 within the `typescript-eslint` 8.79.0 peer range of `>=4.8.4 <6.1.0`.
 - Keep Node types on major 24 and pnpm on major 11. Update Vitest together across the workspace.
-- Preserve pnpm 11's default minimum release age. The chosen plugin/pnpm versions were published
-  on October 16/15 respectively; the same-day Cloudflare releases were not selected.
+- Preserve pnpm 11's default minimum release age. At review time pnpm 11.29.2 and
+  Workers types 5.20261229.1 were both less than a day old.
 - Do not use unattended `pnpm update --latest`, blanket overrides, or audit exemptions.
 
 ## Reproducible checks
@@ -112,9 +122,7 @@ The root test script first builds the shared domain package, so Workers-runtime 
 the workspace package on a clean checkout. CI retains one `quality` job with these local checks and
 `deps:audit`; browser and capacity suites remain explicit release-qualification steps.
 
-The frozen-lock reinstall was repeated with `--force` successfully (373 packages, including native
-`workerd` and `esbuild` postinstall checks). On this existing Windows checkout only, the install
-retained its already configured local store with
+On this existing Windows checkout only, retain its configured local store with
 `--store-dir .pnpm-store --config.virtual-store-dir=node_modules/.pnpm-node24`. Fresh checkouts can
 use the standard command above; do not change global pnpm configuration to repair an old store-path
 mismatch. After regenerating a lockfile, run Prettier on it before checking it in.
