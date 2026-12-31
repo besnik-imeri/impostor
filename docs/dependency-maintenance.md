@@ -1,9 +1,21 @@
 # Dependency Maintenance
 
-The October 19 review below is historical. Check `pnpm-lock.yaml` for exact
-versions and `pnpm-workspace.yaml` for the targeted overrides of Zod, Undici,
-ws and minimatch. The December 12 launch source uses checkout and setup-node
-v6 in its single CI job. Recheck advisories before qualifying a new release.
+Check `pnpm-lock.yaml` for exact versions and `pnpm-workspace.yaml` for the
+targeted overrides of Zod, Undici, ws and minimatch. Recheck advisories before
+qualifying a new release.
+
+## December 31, 2026 review
+
+- [#5](https://github.com/besnik-imeri/impostor/pull/5) updates checkout and setup-node to v7
+  in the existing read-only CI job.
+- [#14](https://github.com/besnik-imeri/impostor/pull/14) updates React and React DOM to
+  19.3, Three.js to 0.186, their matching types and both icon libraries.
+- [#16](https://github.com/besnik-imeri/impostor/pull/16) updates the lint and formatting
+  tools, Node 24 types, Playwright and the Vite React plugin. Keep the newer Vite,
+  Wrangler and Workers types already on main. A Vitest 5 migration remains separate.
+- The revised minimatch override selects 11.0.31 and brings in
+  `@isaacs/nonrecursive-glob-match` 1.1.14. These replace the two versions flagged
+  by the full audit in the lint dependency tree.
 
 ## Runtime and toolchain
 
@@ -48,7 +60,7 @@ The web app now includes self-hosted `@fontsource/inter` and `@fontsource/rajdha
 game UI. Existing Press Start 2P and Space Mono assets remain available for the landing surface.
 The root `ws` development dependency supports the opt-in capacity-qualification runner.
 
-## Dependabot review
+## October 19, 2026 Dependabot review
 
 These pull request findings and proposals date from the October review.
 
@@ -65,7 +77,7 @@ do not require new workflow inputs. No workflow was dispatched for this dependen
 
 ## Intentional holds
 
-- Keep TypeScript 6.0.3: `typescript-eslint` 8.67.0 supports TypeScript `>=4.8.4 <6.1.0`.
+- Keep TypeScript 6.0.3 within the `typescript-eslint` 8.70.0 peer range of `>=4.8.4 <6.1.0`.
 - Keep Node types on major 24, pnpm on major 11, and Vitest on major 4.
 - Preserve pnpm 11's default minimum release age. The chosen plugin/pnpm versions were published
   on October 16/15 respectively; the same-day Cloudflare releases were not selected.
