@@ -173,6 +173,11 @@ $env:IMPOSTOR_STRICT_HELP = '1'
 corepack pnpm --filter @impostor/web exec playwright test app.spec.ts help-keyboard.spec.ts --workers=1 --timeout=70000 --retries=0 --trace=off --reporter=html
 ```
 
+For the full matrix, also set `$env:CAPTURE_VISUALS = '1'` and omit the two spec
+filenames from the command. The visual cases allow 180 seconds each and save
+separate mobile Chromium, desktop Chromium, Firefox and WebKit screenshots and
+manifests under `output/qualification/visual/`. Keep room screenshots local.
+
 Inspect the `room-reload` attachment for document, session and socket timings.
 Keep only the sanitized attachment when sharing diagnostics. The full report
 can contain room or player information. The `help-keyboard` attachment records

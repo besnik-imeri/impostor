@@ -12,14 +12,12 @@ test.describe("current-source visual evidence", () => {
   test.skip(!enabled, "Set CAPTURE_VISUALS=1 to capture current source.");
 
   test("captures the reference surfaces and complete playable states", async ({
-    browser
+    browser,
+    browserName
   }, testInfo) => {
-    test.skip(
-      !["Desktop Chromium", "Mobile Chromium"].includes(testInfo.project.name),
-      "The visual matrix uses the two Chromium viewport classes."
-    );
     test.setTimeout(180_000);
     const mobile = testInfo.project.name === "Mobile Chromium";
+    const prefix = mobile ? "mobile" : browserName === "chromium" ? "desktop" : browserName;
     const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 };
     const identity = await sourceIdentity();
     const folder = resolve(
@@ -52,7 +50,7 @@ test.describe("current-source visual evidence", () => {
       });
       if (fullPage)
         await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
-      const filename = `${mobile ? "mobile" : "desktop"}-${state}.png`;
+      const filename = `${prefix}-${state}.png`;
       await page.screenshot({ path: resolve(folder, filename), animations: "disabled", fullPage });
       evidence.push({ state, viewport: page.viewportSize()!, screenshot: filename, fullPage });
     };
@@ -213,7 +211,7 @@ test.describe("current-source visual evidence", () => {
       }
     }
     await writeFile(
-      resolve(folder, `${mobile ? "mobile" : "desktop"}-manifest.json`),
+      resolve(folder, `${prefix}-manifest.json`),
       JSON.stringify(
         {
           capturedAt: new Date().toISOString(),
