@@ -35,7 +35,12 @@ export function readStoredRoomSession(): StoredRoomSession | undefined {
 
   try {
     const session = JSON.parse(raw) as Partial<StoredRoomSession>;
-    if (typeof session.code !== "string" || typeof session.playerId !== "string") {
+    if (
+      typeof session.code !== "string" ||
+      !/^[A-Z0-9]{6}$/u.test(session.code) ||
+      typeof session.playerId !== "string" ||
+      !/^player_[A-Za-z0-9_-]{1,80}$/u.test(session.playerId)
+    ) {
       sessionStorage.removeItem(STORAGE_KEY);
       return undefined;
     }
