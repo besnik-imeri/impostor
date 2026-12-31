@@ -33,7 +33,7 @@ the JSON reporter writes to `.vitest/json/output.json` in each package.
 ### Follow-up workspace review
 
 Run `corepack pnpm deps:outdated` across the workspace, then check the supported
-majors separately. In particular, `corepack pnpm view @types/node@24 version`
+majors separately. In particular, `corepack pnpm view @types/node@26 version`
 finds compatible updates that a comparison with the latest Node major can miss.
 
 The follow-up updates React and React DOM together, pairs Three.js 0.188 with
@@ -43,18 +43,25 @@ Check the cabinet lighting and character previews when updating the renderer.
 
 ## Runtime and toolchain
 
-| Tool                  | Baseline                           | Policy                                                            |
-| --------------------- | ---------------------------------- | ----------------------------------------------------------------- |
-| Node.js               | 24.24.0 LTS                        | Pinned in `.node-version` with supported engines `>=24.19.0 <25`. |
-| pnpm                  | 11.29.1                            | Pinned by `packageManager` and invoked with Corepack.             |
-| TypeScript            | 6.0.3                              | Retain the version supported by the current ESLint integration.   |
-| Vitest                | 5.1.2                              | Same compatible major throughout all four workspace packages.     |
-| Wrangler              | 4.177.0                            | Shared by web and Worker tooling.                                 |
-| Workers runtime tests | `@cloudflare/vitest-plugin` 1.13.2 | The plugin supports Vitest 5 in the Workers runtime.              |
+| Tool                  | Baseline                           | Policy                                                                           |
+| --------------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| Node.js               | 26.15.1 LTS                        | Pinned in `.node-version` with supported engines `>=26.15.1 <27`.                |
+| Corepack              | 0.37.0                             | Install separately as described in the [setup guide](../README.md#requirements). |
+| pnpm                  | 11.29.1                            | Pinned by `packageManager` and invoked with Corepack.                            |
+| TypeScript            | 7.1.2                              | Keep the native compiler and the web package on the same release.                |
+| Vitest                | 5.1.2                              | Same compatible major throughout all four workspace packages.                    |
+| Wrangler              | 4.177.0                            | Shared by web and Worker tooling.                                                |
+| Workers runtime tests | `@cloudflare/vitest-plugin` 1.13.2 | The plugin supports Vitest 5 in the Workers runtime.                             |
 
 Check the [official release index](https://nodejs.org/dist/index.json) for updates
 on the supported Node line. Keep the setup instructions and deployment runbook
-in sync with both toolchain pins.
+in sync with the toolchain pins.
+
+The [side-by-side TypeScript setup](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
+uses `@typescript/native` as an alias for the TypeScript 7 compiler. The root
+`typescript` dependency resolves to `@typescript/typescript6` for the API used by ESLint.
+The web package declares TypeScript 7 directly. CI checks the resolved `tsc` version in
+the root and each package so a local binary cannot silently select a different compiler.
 
 Cloudflare's [current testing integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
 uses `@cloudflare/vitest-plugin`. The plugin and Wrangler share stable Miniflare
@@ -100,8 +107,9 @@ do not require new workflow inputs. No workflow was dispatched for this dependen
 
 ## Intentional holds
 
-- Keep TypeScript 6.0.3 within the `typescript-eslint` 8.79.0 peer range of `>=4.8.4 <6.1.0`.
-- Keep Node types on major 24 and pnpm on major 11. Update Vitest together across the workspace.
+- Update both compiler pins together. The `typescript-eslint` 8.79.0 integration accepts the native
+  alias in the range `>=7.1.2 <7.2.0` and requires the TypeScript API `>=4.8.4 <6.1.0`.
+- Keep Node types on major 26 and pnpm on major 11. Update Vitest together across the workspace.
 - Preserve pnpm 11's default minimum release age. At review time pnpm 11.29.2 and
   Workers types 5.20261229.1 were both less than a day old.
 - Do not use unattended `pnpm update --latest`, blanket overrides, or audit exemptions.
@@ -109,7 +117,9 @@ do not require new workflow inputs. No workflow was dispatched for this dependen
 ## Reproducible checks
 
 ```bash
-corepack pnpm install --frozen-lockfile
+corepack pnpm install --frozen-lockfile --strict-peer-dependencies
+corepack pnpm exec tsc --version
+corepack pnpm -r exec tsc --version
 corepack pnpm format:check
 corepack pnpm lint
 corepack pnpm typecheck

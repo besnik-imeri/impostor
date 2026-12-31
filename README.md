@@ -27,9 +27,17 @@ docs           Product, architecture, runbook, cost, and ADR docs
 
 ## Requirements
 
-- Node.js 24.24.0 LTS (the repository supports Node.js 24.19.0 or newer in the 24.x line)
-- pnpm 11.29.1 via Corepack
+- Node.js 26.15.1 LTS (the repository supports 26.15.1 or newer in the 26.x line)
+- Corepack 0.37.0 and pnpm 11.29.1
 - Cloudflare account for deployment
+
+After selecting the Node version from `.node-version`, install standalone
+[Corepack](https://github.com/nodejs/corepack) once for that Node installation.
+
+```bash
+npm install --global --ignore-scripts corepack@0.37.0
+corepack enable pnpm
+```
 
 ## Local Development
 
@@ -41,8 +49,7 @@ Browser-facing local development runs through the global Caddy reverse proxy:
 - Worker upstream: `http://127.0.0.1:3401`
 
 ```bash
-corepack enable
-pnpm install
+pnpm install --frozen-lockfile --strict-peer-dependencies
 pnpm dev
 ```
 

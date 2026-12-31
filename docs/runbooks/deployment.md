@@ -7,7 +7,9 @@ A healthy endpoint or successful build alone does not authorize promotion.
 
 ## Release controls and prerequisites
 
-- Use Node.js 24.24.0 LTS (supported minimum 24.19.0) and Corepack pnpm 11.29.1.
+- Use Node.js 26.15.1 LTS, standalone Corepack 0.37.0 and pnpm 11.29.1.
+  Follow the [toolchain setup](../../README.md#requirements) on a fresh machine.
+  Verify `node --version`, `corepack --version` and `corepack pnpm --version` before building.
 - Keep the existing Cloudflare architecture: Pages `impostor`, Worker
   `impostor-api`, and the `impostorgame.com` zone. Staging uses Pages
   `impostor-staging` and Worker `impostor-api-staging` with separate room storage,

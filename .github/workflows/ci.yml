@@ -16,9 +16,19 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      - run: corepack enable
+      - run: npm install --global --ignore-scripts --no-audit --no-fund corepack@0.37.0
+      - run: corepack enable pnpm
       - run: corepack pnpm --version
-      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm install --frozen-lockfile --strict-peer-dependencies
+      - name: Verify the TypeScript compiler in every workspace
+        run: |
+          expected=$(node -p "require('@typescript/native/package.json').version")
+          [[ "$expected" == 7.* ]]
+          for dir in . apps/web apps/worker packages/domain; do
+            actual=$(corepack pnpm --dir "$dir" exec tsc --version)
+            echo "$dir uses $actual"
+            [[ "$actual" == "Version $expected" ]]
+          done
       - run: corepack pnpm format:check
       - run: corepack pnpm lint
       - run: corepack pnpm typecheck
