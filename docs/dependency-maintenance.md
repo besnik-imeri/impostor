@@ -12,21 +12,34 @@ qualifying a new release.
   19.3, Three.js to 0.186, their matching types and both icon libraries.
 - [#16](https://github.com/besnik-imeri/impostor/pull/16) updates the lint and formatting
   tools, Node 24 types, Playwright and the Vite React plugin. Keep the newer Vite,
-  Wrangler and Workers types already on main. A Vitest 5 migration remains separate.
+  Wrangler and Workers types already on main. The Vitest upgrade was reviewed separately.
 - The revised minimatch override selects 11.0.31 and brings in
   `@isaacs/nonrecursive-glob-match` 1.1.14. These replace the two versions flagged
   by the full audit in the lint dependency tree.
 
+### Vitest 5 migration
+
+The original tooling PR stopped at lockfile formatting before tests ran. The separate
+[Vitest 5 migration](https://vitest.dev/guide/migration/) moves all four manifests from
+4.1.12 to 5.1.2 with the existing Node, Vite and Cloudflare plugin versions. Both runners
+passed the same 109 cases across 16 files, allowing for changes in how test titles quote
+parameters. The six release checks still run with Node's test runner.
+
+Vitest checks for a debugger while loading source maps. Only the local Miniflare test
+configuration enables Cloudflare's [inspector module stub](https://developers.cloudflare.com/workers/configuration/compatibility-flags/).
+The deployed Worker configuration stays unchanged. An empty web suite now fails, and
+the JSON reporter writes to `.vitest/json/output.json` in each package.
+
 ## Runtime and toolchain
 
-| Tool                  | Baseline                          | Policy                                                                |
-| --------------------- | --------------------------------- | --------------------------------------------------------------------- |
-| Node.js               | 24.22.0 LTS                       | Pinned in `.node-version`; supported engines remain `>=24.19.0 <25`.  |
-| pnpm                  | 11.28.6                           | Pinned by `packageManager`; invoke with Corepack.                     |
-| TypeScript            | 6.0.3                             | Retain the version supported by the current ESLint integration.       |
-| Vitest                | 4.1.12                            | Same compatible major throughout all four workspace packages.         |
-| Wrangler              | 4.151.1                           | Compatible v4 update, shared by web and Worker tooling.               |
-| Workers runtime tests | `@cloudflare/vitest-plugin` 1.4.4 | Official Workers-runtime integration; peer range includes Vitest 4.1. |
+| Tool                  | Baseline                          | Policy                                                               |
+| --------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| Node.js               | 24.22.0 LTS                       | Pinned in `.node-version`; supported engines remain `>=24.19.0 <25`. |
+| pnpm                  | 11.28.6                           | Pinned by `packageManager`; invoke with Corepack.                    |
+| TypeScript            | 6.0.3                             | Retain the version supported by the current ESLint integration.      |
+| Vitest                | 5.1.2                             | Same compatible major throughout all four workspace packages.        |
+| Wrangler              | 4.151.1                           | Compatible v4 update, shared by web and Worker tooling.              |
+| Workers runtime tests | `@cloudflare/vitest-plugin` 1.4.4 | The plugin supports Vitest 5 in the Workers runtime.                 |
 
 The repository pins Node 24.22.0. Check the [official release index](https://nodejs.org/dist/index.json)
 for newer patches on the supported line. The dependency reinstall and native
@@ -37,7 +50,7 @@ Cloudflare's [current testing integration](https://developers.cloudflare.com/wor
 uses `@cloudflare/vitest-plugin`, rather than the older `vitest-pool-workers` package. The selected
 plugin 1.4.4 and Wrangler 4.151.1 both depend on Cloudflare's Miniflare `5.20261012.1-beta` runtime.
 That prerelease is an upstream pin of the stable official packages, not a separately chosen runtime
-upgrade. The plugin accepts Vitest `^4.1.0 || ^5.0.0`; tests remain on compatible Vitest 4.
+upgrade. The plugin accepts Vitest `^4.1.0 || ^5.0.0`.
 
 ## Security update and font additions
 
@@ -78,7 +91,7 @@ do not require new workflow inputs. No workflow was dispatched for this dependen
 ## Intentional holds
 
 - Keep TypeScript 6.0.3 within the `typescript-eslint` 8.70.0 peer range of `>=4.8.4 <6.1.0`.
-- Keep Node types on major 24, pnpm on major 11, and Vitest on major 4.
+- Keep Node types on major 24 and pnpm on major 11. Update Vitest together across the workspace.
 - Preserve pnpm 11's default minimum release age. The chosen plugin/pnpm versions were published
   on October 16/15 respectively; the same-day Cloudflare releases were not selected.
 - Do not use unattended `pnpm update --latest`, blanket overrides, or audit exemptions.

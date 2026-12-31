@@ -8,7 +8,11 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
-      miniflare: { bindings: { APP_ENV: "local", ALLOWED_ORIGINS: "https://impostor.localhost" } }
+      miniflare: {
+        // Vitest 5 checks node:inspector.url() when loading source maps.
+        compatibilityFlags: ["enable_nodejs_inspector_module"],
+        bindings: { APP_ENV: "local", ALLOWED_ORIGINS: "https://impostor.localhost" }
+      }
     })
   ],
   resolve: {
