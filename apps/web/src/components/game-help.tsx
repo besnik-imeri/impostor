@@ -1,6 +1,9 @@
 import type { GameMode } from "@impostor/domain";
 import { Dialog } from "./game-ui";
 
+// WebKit can skip dialog links during Tab navigation without an explicit tab stop.
+const dialogLinkProps = { tabIndex: 0, target: "_blank", rel: "noreferrer" } as const;
+
 export function HelpDialog({ mode, onClose }: { mode: GameMode; onClose: () => void }) {
   return (
     <Dialog title="How to play" onClose={onClose}>
@@ -57,15 +60,11 @@ export function HelpDialog({ mode, onClose }: { mode: GameMode; onClose: () => v
           becomes host. Leaving or removing a player cancels an unfinished round without points.
         </p>
         <p>
-          <a href="/privacy" target="_blank" rel="noreferrer">
+          <a href="/privacy" {...dialogLinkProps}>
             Privacy and room data
           </a>{" "}
           ·{" "}
-          <a
-            href="https://github.com/besnik-imeri/impostor/issues/new"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href="https://github.com/besnik-imeri/impostor/issues/new" {...dialogLinkProps}>
             Send feedback
           </a>
         </p>
@@ -98,11 +97,7 @@ function PrivacyContent() {
       </p>
       <h2>Feedback</h2>
       <p>
-        <a
-          href="https://github.com/besnik-imeri/impostor/issues/new"
-          target="_blank"
-          rel="noreferrer"
-        >
+        <a href="https://github.com/besnik-imeri/impostor/issues/new" {...dialogLinkProps}>
           Report a problem on GitHub
         </a>
         . Avoid including private role information, cookies, or personal details in a public report.

@@ -102,10 +102,14 @@ test("responsive setup, help and privacy remain accessible", async ({ page }) =>
   await expect(
     page.locator(".game-header").getByRole("button", { name: "How to play" })
   ).toBeFocused();
-  await page.getByRole("button", { name: "Privacy", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Privacy and room data" })).toContainText(
-    "24 hours"
-  );
+  const privacyButton = page.getByRole("button", { name: "Privacy", exact: true });
+  await privacyButton.click();
+  const privacy = page.getByRole("dialog", { name: "Privacy and room data" });
+  await expect(privacy).toContainText("24 hours");
+  await page.keyboard.press("Tab");
+  await expect(privacy.getByRole("link", { name: "Report a problem on GitHub" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(privacyButton).toBeFocused();
 });
 
 test("the release footer reflows at 320px with doubled text", async ({ page }) => {
